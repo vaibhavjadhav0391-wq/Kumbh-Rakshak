@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 15 700 655" width="100%" height="100%">
+  <defs>
+    <linearGradient id="gold-bright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD750" />
+      <stop offset="40%" stop-color="#FF9B00" />
+      <stop offset="100%" stop-color="#A55400" />
+    </linearGradient>
+
+    <linearGradient id="saffron-bright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8E28" />
+      <stop offset="50%" stop-color="#E54700" />
+      <stop offset="100%" stop-color="#841300" />
+    </linearGradient>
+
+    <linearGradient id="wave-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#073B4C" />
+      <stop offset="50%" stop-color="#118AB2" />
+      <stop offset="100%" stop-color="#06D6A0" />
+    </linearGradient>
+
+    <linearGradient id="shield-base" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#173154" />
+      <stop offset="100%" stop-color="#071221" />
+    </linearGradient>
+
+    <radialGradient id="sun-glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#FFDE6A" />
+      <stop offset="40%" stop-color="#E07A00" />
+      <stop offset="100%" stop-color="#173154" stop-opacity="0" />
+    </radialGradient>
+
+    <filter id="badge-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#020813" flood-opacity="0.5" />
+    </filter>
+  </defs>
+
+  <g filter="url(#badge-shadow)">
+    <path d="M 400 35 C 490 35 605 58 635 155 C 640 188 630 310 535 410 C 475 465 425 493 408 498 C 402 500 398 500 392 498 C 375 493 325 465 265 410 C 170 310 160 188 165 155 C 195 58 315 35 400 35 Z" fill="#0E1A30" stroke="#050A12" stroke-width="6" stroke-linejoin="round" />
+
+    <path d="M 400 48 C 475 48 583 70 610 156 C 614 184 604 294 519 385 C 466 435 421 460 405 465 C 401 466 399 466 395 465 C 379 460 334 435 281 385 C 196 294 186 184 190 156 C 217 70 325 48 400 48 Z" fill="url(#gold-bright)" stroke="#0E1A30" stroke-width="3.5" />
+
+    <path d="M 400 62 C 465 62 562 82 585 158 C 588 181 579 278 503 360 C 455 405 415 427 403 431 C 401 432 399 432 397 431 C 385 427 345 405 297 360 C 221 278 212 181 215 158 C 238 82 335 62 400 62 Z" fill="url(#shield-base)" stroke="#0E1A30" stroke-width="4" />
+
+    <path d="M 400 62 C 465 62 562 82 585 158 C 588 181 579 278 503 360 C 455 405 415 427 403 431 C 401 432 399 432 397 431 C 385 427 345 405 297 360 C 221 278 212 181 215 158 C 238 82 335 62 400 62 Z" fill="url(#sun-glow)" />
+
+    <g opacity="0.3" stroke="#FFF" stroke-width="2.5" stroke-linecap="round">
+      <line x1="400" y1="180" x2="400" y2="75" />
+      <line x1="400" y1="180" x2="330" y2="95" />
+      <line x1="400" y1="180" x2="470" y2="95" />
+      <line x1="400" y1="180" x2="285" y2="135" />
+      <line x1="400" y1="180" x2="515" y2="135" />
+      <line x1="400" y1="180" x2="270" y2="190" />
+      <line x1="400" y1="180" x2="530" y2="190" />
+    </g>
+
+    <g stroke="#0E1A30" stroke-width="4" stroke-linejoin="round">
+      <path d="M 230 160 C 170 135 125 170 120 225 C 117 265 160 310 205 315 C 177 287 155 248 171 214 C 182 192 205 197 228 208 M 200 236 C 195 281 235 304 242 272 M 225 210 Q 170 240 185 275 M 240 175 C 215 195 210 235 250 255 M 218 245 C 238 220 242 195 258 200" fill="url(#gold-bright)" />
+      <path d="M 125 230 C 122 250 145 285 185 292 C 160 270 150 240 178 225" fill="url(#saffron-bright)" opacity="0.85" />
+    </g>
+
+    <g stroke="#0E1A30" stroke-width="4" stroke-linejoin="round">
+      <path d="M 570 160 C 630 135 675 170 680 225 C 683 265 640 310 595 315 C 623 287 645 248 629 214 C 618 192 595 197 572 208 M 600 236 C 605 281 565 304 558 272 M 575 210 Q 630 240 615 275 M 560 175 C 585 195 590 235 550 255 M 582 245 C 562 220 558 195 542 200" fill="url(#gold-bright)" />
+      <path d="M 675 230 C 678 250 655 285 615 292 C 640 270 650 240 622 225" fill="url(#saffron-bright)" opacity="0.85" />
+    </g>
+
+    <g id="temple-complex" stroke="#0E1A30" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M 400 110 L 388 150 H 412 Z" fill="url(#saffron-bright)" />
+      <path d="M 390 150 Q 400 135 410 150" fill="url(#gold-bright)" stroke-width="2" />
+
+      <path d="M 374 150 L 368 185 H 432 L 426 150 Z" fill="url(#saffron-bright)" />
+      <path d="M 364 185 L 358 220 H 442 L 436 185 Z" fill="url(#saffron-bright)" />
+      <path d="M 352 220 L 344 262 H 456 L 448 220 Z" fill="url(#saffron-bright)" />
+
+      <rect x="372" y="146" width="56" height="6" fill="url(#gold-bright)" rx="1" />
+      <rect x="362" y="181" width="76" height="7" fill="url(#gold-bright)" rx="1" />
+      <rect x="350" y="216" width="100" height="7" fill="url(#gold-bright)" rx="1.5" />
+      <rect x="338" y="258" width="124" height="8" fill="url(#gold-bright)" rx="2" />
+
+      <g fill="#0E1A30" stroke="none">
+        <rect x="382" y="156" width="6" height="24" />
+        <rect x="397" y="156" width="6" height="24" />
+        <rect x="412" y="156" width="6" height="24" />
+
+        <rect x="374" y="191" width="7" height="23" />
+        <rect x="396" y="191" width="8" height="23" />
+        <rect x="419" y="191" width="7" height="23" />
+
+        <rect x="364" y="226" width="7" height="31" />
+        <rect x="384" y="226" width="7" height="31" />
+        <rect x="408" y="226" width="7" height="31" />
+        <rect x="429" y="226" width="7" height="31" />
+      </g>
+
+      <path d="M 314 262 L 314 345 L 486 345 L 486 262 Z" fill="url(#saffron-bright)" />
+      <path d="M 324 262 L 324 345 M 344 262 L 344 345 M 456 262 L 456 345 M 476 262 L 476 345" stroke="url(#gold-bright)" stroke-width="4" />
+
+      <path d="M 376 345 V 305 Q 400 292 424 305 V 345 Z" fill="#0E1A30" />
+      <path d="M 370 345 V 300 Q 400 282 430 300 V 345" fill="none" stroke="url(#gold-bright)" stroke-width="3" />
+
+      <path d="M 400 82 L 422 92 L 400 102 Z" fill="url(#gold-bright)" stroke-width="3" />
+      <line x1="400" y1="110" x2="400" y2="70" stroke="url(#gold-bright)" stroke-width="4" />
+      <path d="M 400 118 C 405 118 410 125 410 133 C 410 141 405 148 400 148 C 403 145 405 140 405 133 C 405 126 403 121 400 118 Z" fill="#FFF" stroke="none" />
+
+      <g transform="translate(470, 180) scale(0.95)" stroke="url(#gold-bright)" stroke-width="5.5" stroke-linecap="round" fill="none">
+        <line x1="0" y1="0" x2="0" y2="135" />
+        <path d="M -15 25 C -10 50 10 50 15 25" stroke-linejoin="round" />
+        <line x1="0" y1="5" x2="0" y2="15" />
+        <path d="M -18 20 L -21 12 M 18 20 L 21 12 M 0 2 L 0 10" />
+        <rect x="-6" y="55" width="12" height="15" fill="url(#gold-bright)" stroke="none" rx="2" />
+      </g>
+    </g>
+
+    <g stroke="#0E1A30" stroke-width="4" stroke-linejoin="round">
+      <path d="M 240 345 H 560 L 525 415 H 275 Z" fill="url(#gold-bright)" />
+      <path d="M 240 345 L 245 355 H 555 L 560 345" fill="#FFF" opacity="0.3" stroke="none" />
+      <line x1="250" y1="365" x2="550" y2="365" stroke="#0E1A30" stroke-width="4" />
+      <line x1="260" y1="385" x2="540" y2="385" stroke="#0E1A30" stroke-width="4" />
+      <line x1="270" y1="405" x2="530" y2="405" stroke="#0E1A30" stroke-width="4" />
+
+      <path d="M 195 365 C 220 285 300 290 330 353 C 352 398 332 454 388 465 C 433 470 478 430 511 375 C 556 295 666 305 677 420 C 683 465 632 510 554 515 C 442 526 332 498 232 453 C 188 431 182 393 195 365 Z" fill="#032530" />
+      <path d="M 210 380 C 233 320 289 322 319 370 C 350 420 378 465 440 460 C 496 455 535 382 568 360 C 613 325 658 365 661 420 C 663 453 628 481 568 489 C 478 500 383 486 305 455 C 254 435 215 419 210 380 Z" fill="url(#wave-grad)" />
+      <path d="M 238 425 C 260 380 305 375 328 425 C 341 453 364 473 406 473 C 462 473 490 420 524 398 C 568 365 618 382 628 433 C 630 460 596 475 557 475 C 462 475 394 499 321 475 C 271 457 249 443 238 425 Z" fill="#E8F9FD" />
+      <path d="M 249 431 C 265 397 299 392 318 431 C 329 453 352 466 395 466 C 445 466 471 425 505 406 C 540 380 585 392 594 436 C 596 455 572 466 538 466 C 460 466 401 487 333 466 C 288 453 260 442 249 431 Z" fill="#118AB2" />
+    </g>
+
+    <g id="sacred-kalash" transform="translate(400, 485)" stroke="#0E1A30" stroke-width="4" stroke-linejoin="round">
+      <path d="M -15 -18 L 0 -42 L 15 -18" fill="url(#saffron-bright)" />
+      <path d="M -24 -12 L -12 -34 L 0 -12" fill="url(#gold-bright)" />
+      <path d="M 24 -12 L 12 -34 L 0 -12" fill="url(#gold-bright)" />
+      <path d="M -8 -18 C -12 -54 0 -64 0 -64 C 0 -64 12 -54 8 -18 Z" fill="url(#saffron-bright)" />
+
+      <path d="M -30 10 C -45 -10 -25 -15 0 -15 C 25 -15 45 -10 30 10 C 25 25 15 35 0 35 C -15 35 -25 25 -30 10 Z" fill="url(#gold-bright)" />
+      <ellipse cx="0" cy="-12" rx="20" ry="5" fill="#0E1A30" />
+      <rect x="-24" y="-14" width="48" height="6" fill="url(#saffron-bright)" rx="2" />
+
+      <text x="0" y="16" font-family="&#39;Open Sans&#39;, sans-serif" font-size="20" font-weight="900" fill="#0E1A30" text-anchor="middle">ॐ</text>
+    </g>
+
+    <path d="M 230 160 L 202 182" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+    <path d="M 570 160 L 598 182" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+  </g>
+
+  <g id="brand-text" transform="translate(0, 520)">
+    <text x="400" y="72" font-family="&#39;Cinzel&#39;, &#39;Trajan Pro&#39;, &#39;Georgia&#39;, serif" font-weight="900" font-size="54" text-anchor="middle" letter-spacing="4">
+      <tspan fill="#060A12" dx="-4" dy="4">KUMBH</tspan>
+      <tspan fill="#060A12" dx="12">RAKSHAK</tspan>
+    </text>
+
+    <text x="400" y="70" font-family="&#39;Cinzel&#39;, &#39;Trajan Pro&#39;, &#39;Georgia&#39;, serif" font-weight="900" font-size="54" text-anchor="middle" letter-spacing="4">
+      <tspan fill="#0E1A30" dx="-4" dy="0">KUMBH</tspan>
+      <tspan fill="url(#saffron-bright)" dx="12">RAKSHAK</tspan>
+    </text>
+
+    <path d="M 120 95 L 680 95" stroke="url(#gold-bright)" stroke-width="3" stroke-linecap="round" filter="url(#badge-shadow)" />
+    <polygon points="120,95 125,92 130,95 125,98" fill="url(#gold-bright)" />
+    <polygon points="680,95 675,92 670,95 675,98" fill="url(#gold-bright)" />
+
+    <text x="400" y="125" font-family="&#39;Montserrat&#39;, &#39;Helvetica Neue&#39;, &#39;Arial&#39;, sans-serif" font-weight="800" font-size="19" fill="#0E1A30" text-anchor="middle" letter-spacing="5">
+      GUARDIANS OF THE HOLY MELA
+    </text>
+  </g>
+</svg>
