@@ -4,8 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MessageCircle, X, Mic, Send, Volume2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/contexts/AuthContext";
+import { CHATBOT_QUICK_QUESTIONS, getStaticChatbotReply } from "@shared/chatbot";
 
 interface Message {
   id: string;
@@ -54,55 +54,55 @@ export function ChatBot() {
     scrollToBottom();
   }, [messages]);
 
-  const sendMessage = async () => {
-    if (!inputMessage.trim()) return;
+  const sendMessage = async (overrideText?: string) => {
+    const textToSend = (overrideText ?? inputMessage).trim();
+    if (!textToSend) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputMessage,
+      text: textToSend,
       isBot: false,
       timestamp: new Date(),
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputMessage("");
+    if (!overrideText) {
+      setInputMessage("");
+    }
     setIsLoading(true);
 
+    let replyText = getStaticChatbotReply(textToSend, selectedLanguage);
+
     try {
-      // Use the new API endpoint for Gemini AI
       const response = await fetch('/api/chat/ask', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
-          message: inputMessage,
+          message: textToSend,
           userId: user?.uid || 'anonymous',
-          language: selectedLanguage
-        })
+          language: selectedLanguage,
+        }),
       });
-      
-      const data = await response.json();
-      
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.response) {
+          replyText = data.response;
+        }
+      }
+    } catch {
+      // Static local reply already computed above, so offline/static hosting still works seamlessly
+    } finally {
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: data.response || "I'm sorry, I couldn't process your request.",
+        text: replyText,
         isBot: true,
         timestamp: new Date(),
       };
-
       setMessages(prev => [...prev, botMessage]);
-
-    } catch (error) {
-      console.error('Chatbot error:', error);
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "🙏 Namaste! I'm experiencing some technical difficulties. Please try asking about temple timings, crowd updates, weather, routes, or emergency services.",
-        isBot: true,
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
       setIsLoading(false);
     }
   };
@@ -116,7 +116,21 @@ export function ChatBot() {
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
     const recognition = new SpeechRecognition();
     
-    recognition.lang = selectedLanguage === "hi" ? "hi-IN" : "en-IN";
+    const speechLangMap: Record<string, string> = {
+      hi: "hi-IN",
+      mr: "mr-IN",
+      gu: "gu-IN",
+      bn: "bn-IN",
+      ta: "ta-IN",
+      te: "te-IN",
+      kn: "kn-IN",
+      ml: "ml-IN",
+      pa: "pa-IN",
+      or: "or-IN",
+      ur: "ur-IN",
+      en: "en-IN",
+    };
+    recognition.lang = speechLangMap[selectedLanguage] || "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
 
@@ -143,7 +157,7 @@ export function ChatBot() {
 
   const speakMessage = (text: string) => {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = selectedLanguage === "hi" ? "hi-IN" : "en-IN";
+    utterance.lang = selectedLanguage === "mr" ? "mr-IN" : selectedLanguage === "hi" ? "hi-IN" : "en-IN";
     speechSynthesis.speak(utterance);
   };
 
@@ -212,7 +226,7 @@ export function ChatBot() {
                           : "bg-primary text-primary-foreground ml-8"
                       }`}
                     >
-                      <div className="text-sm">{message.text}</div>
+                      <div className="text-sm whitespace-pre-line">{message.text}</div>
                       <div className="text-xs opacity-70 mt-1">
                         {message.timestamp.toLocaleTimeString()}
                       </div>
@@ -245,6 +259,20 @@ export function ChatBot() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {/* Quick Suggestions */}
+              <div className="px-4 py-2 border-t border-border flex flex-wrap gap-1.5 bg-muted/30">
+                {CHATBOT_QUICK_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => sendMessage(q)}
+                    className="text-xs px-2.5 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition-colors"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+
               {/* Input */}
               <div className="p-4 border-t border-border">
                 <div className="flex space-x-2">
@@ -267,7 +295,7 @@ export function ChatBot() {
                     <Mic className="h-4 w-4" />
                   </Button>
                   <Button
-                    onClick={sendMessage}
+                    onClick={() => sendMessage()}
                     disabled={!inputMessage.trim() || isLoading}
                     size="sm"
                     data-testid="send-message-button"

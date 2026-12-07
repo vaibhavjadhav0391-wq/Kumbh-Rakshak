@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Search, AlertTriangle, Clock, MapPin, Phone, User, Package, CheckCircle } from "lucide-react";
-import { getDocuments, addDocument, updateDocument, subscribeToCollection } from "@/lib/firebase";
+import { api, subscribeToWebSocket } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -68,127 +68,43 @@ export default function LostFoundPage() {
     }
   });
 
+  const mapApiCase = (item: any): LostFoundCase => ({
+    id: item.id,
+    type: item.type === "missing_person" || item.type === "found_person" ? "person" : "item",
+    name: item.name || extractNameFromDescription(item.description),
+    description: item.description,
+    lastSeen: formatTimeAgo(item.lastSeenTime || item.createdAt),
+    location: item.lastSeenLocation || "Unknown",
+    contact: item.contactPhone || "N/A",
+    status: (item.status === "reunited" || item.status === "claimed" ? "resolved" : item.status || "active") as "active" | "found" | "resolved",
+    reportedAt: item.createdAt || new Date().toISOString(),
+    category: item.category || "General",
+    reportedBy: item.reportedBy,
+    assignedOfficer: item.assignedOfficer,
+  });
+
   useEffect(() => {
     loadLostFoundCases();
-    // Set up real-time subscription for updates
-    const unsubscribe = subscribeToCollection("lostAndFound", (data: any[]) => {
-      console.log("Received real-time lost & found data:", data);
-      const firebaseCases: LostFoundCase[] = data.map(item => ({
-        id: item.id,
-        type: (item.type === "missing_person" || item.type === "missing_child" ? "person" : "item") as "person" | "item",
-        name: item.name || extractNameFromDescription(item.description),
-        description: item.description,
-        lastSeen: formatTimeAgo(item.lastSeenTime || item.createdAt),
-        location: item.lastSeenLocation || "Unknown",
-        contact: item.contactPhone || item.contactInfo || "N/A",
-        status: (item.status === "reunited" || item.status === "claimed" ? "resolved" : item.status) as "active" | "found" | "resolved",
-        reportedAt: item.createdAt?.toDate?.() || new Date(item.createdAt),
-        category: item.category || "General",
-        reportedBy: item.reportedBy,
-        assignedOfficer: item.assignedOfficer
-      }));
-      
-      // Add localStorage data as fallback
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const localCases: LostFoundCase[] = localReports.map((item: any) => ({
-        ...item,
-        lastSeen: formatTimeAgo(item.reportedAt)
-      }));
-      
-      const allCases = [...firebaseCases, ...localCases];
-      setCases(allCases);
+    const unsubscribeWs = subscribeToWebSocket((event) => {
+      if (event.topic === "lost_found_update") {
+        loadLostFoundCases();
+      }
     });
-
-    return () => {
-      if (unsubscribe) unsubscribe();
-    };
+    return () => unsubscribeWs();
   }, []);
 
   const loadLostFoundCases = async () => {
     try {
-      const data = await getDocuments("lostAndFound");
-      console.log("Loaded lost & found data:", data);
-      
-      // Process Firebase data
-      const firebaseCases: LostFoundCase[] = data.map((item: any) => ({
-        id: item.id,
-        type: (item.type === "missing_person" || item.type === "missing_child" ? "person" : "item") as "person" | "item",
-        name: item.name || extractNameFromDescription(item.description),
-        description: item.description,
-        lastSeen: formatTimeAgo(item.lastSeenTime || item.createdAt),
-        location: item.lastSeenLocation || "Unknown",
-        contact: item.contactPhone || item.contactInfo || "N/A",
-        status: (item.status === "reunited" || item.status === "claimed" ? "resolved" : item.status) as "active" | "found" | "resolved",
-        reportedAt: item.createdAt?.toDate?.() || new Date(item.createdAt),
-        category: item.category || "General",
-        reportedBy: item.reportedBy,
-        assignedOfficer: item.assignedOfficer
-      }));
-      
-      // Add localStorage data
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const localCases: LostFoundCase[] = localReports.map((item: any) => ({
-        ...item,
-        lastSeen: formatTimeAgo(item.reportedAt)
-      }));
-      
-      // Always include both Firebase and local data
-      const allCases = [...firebaseCases, ...localCases];
-      setCases(allCases);
-      console.log("Total cases loaded:", allCases.length);
+      const data = await api.getLostFoundCases();
+      setCases(Array.isArray(data) ? data.map(mapApiCase) : []);
     } catch (error) {
       console.error("Error loading lost & found cases:", error);
-      // Fallback to local data if Firebase fails
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const localCases: LostFoundCase[] = localReports.map((item: any) => ({
-        ...item,
-        lastSeen: formatTimeAgo(item.reportedAt)
-      }));
-      setCases(localCases);
-      
-      // If no local data, load mock data
-      if (localCases.length === 0) {
-        loadMockData();
-      }
+      toast({
+        title: "Error",
+        description: "Unable to load Lost & Found cases from server.",
+        variant: "destructive",
+      });
     }
-  };
-
-  const loadMockData = () => {
-    // Load from localStorage first
-    const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-    
-    const mockCases: LostFoundCase[] = [
-      {
-        id: "LF001",
-        type: "person",
-        name: "Ramesh Kumar",
-        description: "Male, 65 years old, wearing white kurta and orange turban. Has diabetes medication needs.",
-        lastSeen: "2 hours ago",
-        location: "Near Mahakal Temple Main Gate",
-        contact: "+91 9876543210",
-        status: "active",
-        reportedAt: "2025-01-15T10:30:00Z"
-      },
-      {
-        id: "LF002",
-        type: "item",
-        name: "Mobile Phone (iPhone)",
-        description: "Black iPhone 14 with blue case, important family photos inside",
-        lastSeen: "4 hours ago",
-        location: "Prasad Shop near Temple",
-        contact: "+91 9876543211",
-        status: "found",
-        reportedAt: "2025-01-15T08:15:00Z",
-        category: "Electronics"
-      }
-    ];
-    
-    const localCases: LostFoundCase[] = localReports.map((item: any) => ({
-      ...item,
-      lastSeen: formatTimeAgo(item.reportedAt)
-    }));
-    
-    setCases([...mockCases, ...localCases]);
   };
 
   const formatTimeAgo = (date: any) => {
@@ -224,71 +140,40 @@ export default function LostFoundPage() {
 
     setIsLoading(true);
     const caseNumber = `LF-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-    
-    // Create the report object
-    const newReport: LostFoundCase = {
-      id: `REPORT-${Date.now()}`,
-      type: reportType,
-      name: formData.name,
-      description: formData.description,
-      lastSeen: "Just now",
-      location: formData.location,
-      contact: formData.contact,
-      status: "active",
-      reportedAt: new Date().toISOString(),
-      category: formData.category || "General",
-      reportedBy: user.email || "Anonymous"
-    };
-
-    // Always add to localStorage immediately for instant display
-    const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-    localReports.push(newReport);
-    localStorage.setItem('lostFoundReports', JSON.stringify(localReports));
-    
-    // Update UI immediately
-    setCases(prevCases => [newReport, ...prevCases]);
 
     try {
-      // Try to submit to Firebase
-      const reportData = {
+      const created = await api.createLostFoundCase({
         type: reportType === "person" ? "missing_person" : "missing_item",
-        reportedBy: user.email || "Anonymous",
+        name: formData.name,
+        category: formData.category || "General",
+        priority: reportType === "person" ? "critical" : "medium",
+        caseNumber,
+        reportedBy: user.name || user.email || "Anonymous",
         contactPhone: formData.contact,
         description: `Name: ${formData.name}\n\nDescription: ${formData.description}\n\nCategory: ${formData.category || 'Not specified'}`,
         lastSeenLocation: formData.location,
-        status: "active",
-        isApproved: false,
-        assignedOfficer: null,
-        priority: reportType === "person" ? "critical" : "medium",
-        caseNumber: caseNumber,
-        createdAt: new Date(),
-        name: formData.name,
-        category: formData.category || "General",
-        lastSeenTime: formData.lastSeenTime ? new Date(formData.lastSeenTime) : new Date()
-      };
+        lastSeenTime: formData.lastSeenTime ? new Date(formData.lastSeenTime).toISOString() : new Date().toISOString(),
+      });
 
-      console.log("Submitting report data to Firebase:", reportData);
-      await addDocument("lostAndFound", reportData);
+      setCases(prevCases => [mapApiCase(created), ...prevCases]);
 
       toast({
         title: "✅ Report Submitted Successfully",
-        description: `Your ${reportType === "person" ? "missing person" : "lost item"} report has been submitted. Case ID: ${caseNumber}`,
+        description: `Your ${reportType === "person" ? "missing person" : "lost item"} report has been saved. Case ID: ${created.caseNumber || caseNumber}`,
       });
-      
-      console.log("✅ Report successfully stored in Firebase");
-    } catch (error) {
-      console.error("Firebase submission error:", error);
+
+      form.reset();
+      setSelectedCategory("");
+      setShowReportModal(false);
+    } catch (error: any) {
       toast({
-        title: "✅ Report Saved",
-        description: `Your ${reportType === "person" ? "missing person" : "lost item"} report has been saved. Case ID: ${caseNumber}`,
+        title: "Submission Failed",
+        description: error.message || "Unable to submit report. Please try again.",
+        variant: "destructive",
       });
-      console.log("📱 Report stored locally, will sync when Firebase is available");
+    } finally {
+      setIsLoading(false);
     }
-    
-    form.reset();
-    setSelectedCategory("");
-    setShowReportModal(false);
-    setIsLoading(false);
   };
 
   const handleMarkAsFound = async (caseId: string) => {
@@ -302,33 +187,20 @@ export default function LostFoundPage() {
     }
 
     try {
-      await updateDocument("lostAndFound", caseId, {
-        status: "found",
-        resolvedAt: new Date(),
-        resolvedBy: user.email
-      });
-      
+      await api.updateLostFoundCase(caseId, { status: "found" });
+
       toast({
         title: "✅ Case Updated",
         description: "Case marked as found successfully.",
       });
-      
+
       loadLostFoundCases();
-    } catch (error) {
-      console.error("Error updating case:", error);
-      // Try localStorage update
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const updatedReports = localReports.map((report: any) => 
-        report.id === caseId ? { ...report, status: "found" } : report
-      );
-      localStorage.setItem('lostFoundReports', JSON.stringify(updatedReports));
-      
+    } catch (error: any) {
       toast({
-        title: "✅ Case Updated Locally",
-        description: "Case marked as found. Changes will sync when connection is restored.",
+        title: "Update Failed",
+        description: error.message || "Unable to update case status.",
+        variant: "destructive",
       });
-      
-      loadLostFoundCases();
     }
   };
 

@@ -9,9 +9,6 @@ import { Link, useLocation } from "wouter";
 import { User, Eye, LogOut, Bell, ArrowLeft } from "lucide-react";
 import { useState } from "react";
 
-// Temporarily disable Login/Register button until Firebase/backend auth is configured
-const AUTH_ENABLED = false;
-
 interface LayoutProps {
   children: React.ReactNode;
   showNavigation?: boolean;
@@ -124,23 +121,13 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
                     <span className="ml-1 hidden md:inline text-sm">Logout</span>
                   </Button>
                 </div>
-              ) : AUTH_ENABLED ? (
+              ) : (
                 <Link href="/login">
                   <Button className="bg-orange-600 text-white hover:bg-orange-700 px-4 md:px-6 py-2 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all text-sm" data-testid="login-button">
                     <span className="hidden md:inline">Login/Register</span>
                     <span className="md:hidden">Login</span>
                   </Button>
                 </Link>
-              ) : (
-                <Button
-                  disabled
-                  title="Login/Register will be enabled soon"
-                  className="bg-orange-600/60 text-white px-4 md:px-6 py-2 rounded-full font-semibold shadow-sm text-sm cursor-not-allowed disabled:opacity-60"
-                  data-testid="login-button"
-                >
-                  <span className="hidden md:inline">Login/Register</span>
-                  <span className="md:hidden">Login</span>
-                </Button>
               )}
             </div>
           </nav>

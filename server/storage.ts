@@ -1,14 +1,54 @@
-import { 
-  type User, type InsertUser,
-  type LostAndFound, type InsertLostAndFound,
-  type SafetyAlert, type InsertSafetyAlert,
-  type SpiritualEvent, type InsertSpiritualEvent,
-  type CleanlinessReport, type InsertCleanlinessReport,
-  type CrowdData, type InsertCrowdData,
-  type HelpBooth, type InsertHelpBooth,
-  type ChatMessage, type InsertChatMessage
-} from "@shared/schema";
+import fs from "fs";
+import path from "path";
 import { randomUUID } from "crypto";
+import { desc, eq } from "drizzle-orm";
+import {
+  users,
+  safetyAlerts,
+  spiritualEvents,
+  lostAndFound,
+  cleanlinessReports,
+  crowdData,
+  helpBooths,
+  chatMessages,
+  contactSubmissions,
+  crowdReports,
+  assistanceRequests,
+  emergencyCallLogs,
+  type User,
+  type InsertUser,
+  type LostAndFound,
+  type InsertLostAndFound,
+  type SafetyAlert,
+  type InsertSafetyAlert,
+  type SpiritualEvent,
+  type InsertSpiritualEvent,
+  type CleanlinessReport,
+  type InsertCleanlinessReport,
+  type CrowdData,
+  type InsertCrowdData,
+  type HelpBooth,
+  type InsertHelpBooth,
+  type ChatMessage,
+  type InsertChatMessage,
+  type ContactSubmission,
+  type InsertContactSubmission,
+  type CrowdReport,
+  type InsertCrowdReport,
+  type AssistanceRequest,
+  type InsertAssistanceRequest,
+  type EmergencyCallLog,
+  type InsertEmergencyCallLog,
+} from "@shared/schema";
+import { db } from "./db";
+import { generateQrId } from "./password";
+
+export interface DashboardStats {
+  totalUsers: number;
+  activePilgrims: number;
+  lostFoundCases: number;
+  activeAlerts: number;
+}
 
 export interface IStorage {
   // User management
@@ -16,52 +56,114 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByQrId(qrId: string): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: InsertUser, customQrId?: string): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User>;
-  
+  deleteUser(id: string): Promise<boolean>;
+
   // Safety Alerts
   getAllSafetyAlerts(): Promise<SafetyAlert[]>;
   createSafetyAlert(alert: InsertSafetyAlert): Promise<SafetyAlert>;
   updateSafetyAlert(id: string, updates: Partial<SafetyAlert>): Promise<SafetyAlert>;
-  
+  deleteSafetyAlert(id: string): Promise<boolean>;
+
   // Spiritual Events
   getAllSpiritualEvents(): Promise<SpiritualEvent[]>;
+  getSpiritualEvent(id: string): Promise<SpiritualEvent | undefined>;
   createSpiritualEvent(event: InsertSpiritualEvent): Promise<SpiritualEvent>;
   updateSpiritualEvent(id: string, updates: Partial<SpiritualEvent>): Promise<SpiritualEvent>;
-  
+  deleteSpiritualEvent(id: string): Promise<boolean>;
+
   // Lost & Found
   getAllLostFoundCases(): Promise<LostAndFound[]>;
+  getLostFoundCase(id: string): Promise<LostAndFound | undefined>;
   createLostFoundCase(case_: InsertLostAndFound): Promise<LostAndFound>;
   updateLostFoundCase(id: string, updates: Partial<LostAndFound>): Promise<LostAndFound>;
-  
+  deleteLostFoundCase(id: string): Promise<boolean>;
+
   // Cleanliness Reports
   getAllCleanlinessReports(): Promise<CleanlinessReport[]>;
   createCleanlinessReport(report: InsertCleanlinessReport): Promise<CleanlinessReport>;
   updateCleanlinessReport(id: string, updates: Partial<CleanlinessReport>): Promise<CleanlinessReport>;
-  
+
   // Crowd Data
   getAllCrowdData(): Promise<CrowdData[]>;
   createCrowdData(data: InsertCrowdData): Promise<CrowdData>;
-  
+
   // Help Booths
   getAllHelpBooths(): Promise<HelpBooth[]>;
   createHelpBooth(booth: InsertHelpBooth): Promise<HelpBooth>;
   updateHelpBooth(id: string, updates: Partial<HelpBooth>): Promise<HelpBooth>;
-  
+  deleteHelpBooth(id: string): Promise<boolean>;
+
   // Chat Messages
   getChatMessages(userId?: string): Promise<ChatMessage[]>;
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
-  
+
+  // Contact Submissions
+  getAllContactSubmissions(): Promise<ContactSubmission[]>;
+  createContactSubmission(submission: InsertContactSubmission): Promise<ContactSubmission>;
+  updateContactSubmission(id: string, updates: Partial<ContactSubmission>): Promise<ContactSubmission>;
+
+  // Crowd Reports
+  getAllCrowdReports(): Promise<CrowdReport[]>;
+  createCrowdReport(report: InsertCrowdReport): Promise<CrowdReport>;
+
+  // Assistance Requests
+  getAllAssistanceRequests(): Promise<AssistanceRequest[]>;
+  createAssistanceRequest(request: InsertAssistanceRequest): Promise<AssistanceRequest>;
+  updateAssistanceRequest(id: string, updates: Partial<AssistanceRequest>): Promise<AssistanceRequest>;
+
+  // Emergency Call Logs
+  getAllEmergencyCallLogs(): Promise<EmergencyCallLog[]>;
+  createEmergencyCallLog(log: InsertEmergencyCallLog): Promise<EmergencyCallLog>;
+
   // Dashboard Stats
-  getDashboardStats(): Promise<{
-    totalUsers: number;
-    activePilgrims: number;
-    lostFoundCases: number;
-    activeAlerts: number;
-  }>;
+  getDashboardStats(): Promise<DashboardStats>;
 }
 
-export class MemStorage implements IStorage {
+interface PersistedFileData {
+  users: User[];
+  safetyAlerts: SafetyAlert[];
+  spiritualEvents: SpiritualEvent[];
+  lostFoundCases: LostAndFound[];
+  cleanlinessReports: CleanlinessReport[];
+  crowdData: CrowdData[];
+  helpBooths: HelpBooth[];
+  chatMessages: ChatMessage[];
+  contactSubmissions: ContactSubmission[];
+  crowdReports: CrowdReport[];
+  assistanceRequests: AssistanceRequest[];
+  emergencyCallLogs: EmergencyCallLog[];
+}
+
+const DATE_FIELDS = new Set([
+  "createdAt",
+  "resolvedAt",
+  "expiresAt",
+  "dateTime",
+  "timestamp",
+  "lastSeenTime",
+]);
+
+function reviveDates<T extends Record<string, any>>(rows: T[] | undefined): T[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => {
+    const copy: Record<string, any> = { ...row };
+    for (const key of Object.keys(copy)) {
+      if (DATE_FIELDS.has(key) && typeof copy[key] === "string") {
+        copy[key] = new Date(copy[key]);
+      }
+    }
+    return copy as T;
+  });
+}
+
+/**
+ * Local JSON-file-backed storage used when DATABASE_URL is not configured.
+ * Provides full persistence across restarts without requiring external services.
+ */
+export class FileStorage implements IStorage {
+  private filePath: string;
   private users: Map<string, User> = new Map();
   private safetyAlerts: Map<string, SafetyAlert> = new Map();
   private spiritualEvents: Map<string, SpiritualEvent> = new Map();
@@ -70,589 +172,293 @@ export class MemStorage implements IStorage {
   private crowdData: Map<string, CrowdData> = new Map();
   private helpBooths: Map<string, HelpBooth> = new Map();
   private chatMessages: Map<string, ChatMessage> = new Map();
+  private contactSubmissions: Map<string, ContactSubmission> = new Map();
+  private crowdReports: Map<string, CrowdReport> = new Map();
+  private assistanceRequests: Map<string, AssistanceRequest> = new Map();
+  private emergencyCallLogs: Map<string, EmergencyCallLog> = new Map();
 
-  constructor() {
-    this.initializeWithDummyData();
+  constructor(filePath: string) {
+    this.filePath = filePath;
+    this.loadFromDisk();
   }
 
-  private initializeWithDummyData() {
-    // Initialize with comprehensive dummy data for full admin demo
-    const adminUser: User = {
-      id: randomUUID(),
-      email: "admin@kumbhrakshak.com",
-      password: "admin123",
-      name: "Admin User",
-      phone: "+91-9876543210",
-      aadhaarNumber: "1234-5678-9012",
-      emergencyContact: "+91-9876543211",
-      qrId: "KMB-2024-ADMIN",
-      isVerified: true,
-      isBlocked: false,
-      role: "admin",
-      currentLocation: "Control Center",
-      savedRoutes: ["Har Ki Pauri", "Triveni Sangam"],
-      language: "en",
-      createdAt: new Date(),
+  private loadFromDisk() {
+    if (!fs.existsSync(this.filePath)) {
+      return;
+    }
+
+    try {
+      const raw = fs.readFileSync(this.filePath, "utf-8");
+      const parsed = JSON.parse(raw) as Partial<PersistedFileData>;
+      reviveDates(parsed.users).forEach((item) => this.users.set(item.id, item));
+      reviveDates(parsed.safetyAlerts).forEach((item) => this.safetyAlerts.set(item.id, item));
+      reviveDates(parsed.spiritualEvents).forEach((item) => this.spiritualEvents.set(item.id, item));
+      reviveDates(parsed.lostFoundCases).forEach((item) => this.lostFoundCases.set(item.id, item));
+      reviveDates(parsed.cleanlinessReports).forEach((item) => this.cleanlinessReports.set(item.id, item));
+      reviveDates(parsed.crowdData).forEach((item) => this.crowdData.set(item.id, item));
+      reviveDates(parsed.helpBooths).forEach((item) => this.helpBooths.set(item.id, item));
+      reviveDates(parsed.chatMessages).forEach((item) => this.chatMessages.set(item.id, item));
+      reviveDates(parsed.contactSubmissions).forEach((item) => this.contactSubmissions.set(item.id, item));
+      reviveDates(parsed.crowdReports).forEach((item) => this.crowdReports.set(item.id, item));
+      reviveDates(parsed.assistanceRequests).forEach((item) => this.assistanceRequests.set(item.id, item));
+      reviveDates(parsed.emergencyCallLogs).forEach((item) => this.emergencyCallLogs.set(item.id, item));
+    } catch (error) {
+      console.error("Failed to read local storage file, starting fresh:", error);
+    }
+  }
+
+  private saveToDisk() {
+    const dir = path.dirname(this.filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const payload: PersistedFileData = {
+      users: Array.from(this.users.values()),
+      safetyAlerts: Array.from(this.safetyAlerts.values()),
+      spiritualEvents: Array.from(this.spiritualEvents.values()),
+      lostFoundCases: Array.from(this.lostFoundCases.values()),
+      cleanlinessReports: Array.from(this.cleanlinessReports.values()),
+      crowdData: Array.from(this.crowdData.values()),
+      helpBooths: Array.from(this.helpBooths.values()),
+      chatMessages: Array.from(this.chatMessages.values()),
+      contactSubmissions: Array.from(this.contactSubmissions.values()),
+      crowdReports: Array.from(this.crowdReports.values()),
+      assistanceRequests: Array.from(this.assistanceRequests.values()),
+      emergencyCallLogs: Array.from(this.emergencyCallLogs.values()),
     };
-    this.users.set(adminUser.id, adminUser);
-
-    // Add multiple sample users for management demo
-    const sampleUsers = [
-      {
-        name: "Rajesh Kumar",
-        email: "rajesh.kumar@gmail.com",
-        phone: "+91-9876543211",
-        aadhaarNumber: "2345-6789-0123",
-        emergencyContact: "+91-9876543212",
-        currentLocation: "Har Ki Pauri",
-        isVerified: true,
-        isBlocked: false
-      },
-      {
-        name: "Priya Sharma",
-        email: "priya.sharma@gmail.com",
-        phone: "+91-9876543213",
-        aadhaarNumber: "3456-7890-1234",
-        emergencyContact: "+91-9876543214",
-        currentLocation: "Triveni Sangam",
-        isVerified: false,
-        isBlocked: false
-      },
-      {
-        name: "Amit Gupta",
-        email: "amit.gupta@gmail.com",
-        phone: "+91-9876543215",
-        aadhaarNumber: "4567-8901-2345",
-        emergencyContact: "+91-9876543216",
-        currentLocation: "Dashashwamedh Ghat",
-        isVerified: true,
-        isBlocked: true
-      },
-      {
-        name: "Sunita Devi",
-        email: "sunita.devi@gmail.com",
-        phone: "+91-9876543217",
-        aadhaarNumber: "5678-9012-3456",
-        emergencyContact: "+91-9876543218",
-        currentLocation: "Assi Ghat",
-        isVerified: false,
-        isBlocked: false
-      },
-      {
-        name: "Rohit Singh",
-        email: "rohit.singh@gmail.com",
-        phone: "+91-9876543219",
-        aadhaarNumber: "6789-0123-4567",
-        emergencyContact: "+91-9876543220",
-        currentLocation: "Manikarnika Ghat",
-        isVerified: true,
-        isBlocked: false
-      }
-    ];
-
-    sampleUsers.forEach(userData => {
-      const userId = randomUUID();
-      const user: User = {
-        id: userId,
-        email: userData.email,
-        password: "user123",
-        name: userData.name,
-        phone: userData.phone,
-        aadhaarNumber: userData.aadhaarNumber,
-        emergencyContact: userData.emergencyContact,
-        qrId: `KMB-2024-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-        isVerified: userData.isVerified,
-        isBlocked: userData.isBlocked,
-        role: "user",
-        currentLocation: userData.currentLocation,
-        savedRoutes: [],
-        language: "en",
-        createdAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000),
-      };
-      this.users.set(userId, user);
-    });
-
-    // Add multiple sample safety alerts
-    const alerts = [
-      {
-        title: "High Crowd Alert",
-        message: "Har Ki Pauri experiencing high crowd density. Please use alternate routes.",
-        alertType: "crowd",
-        priority: "high",
-        location: "Har Ki Pauri",
-        isActive: true
-      },
-      {
-        title: "Weather Advisory",
-        message: "Heavy rain expected after 6 PM. Carry umbrellas and use covered areas.",
-        alertType: "weather",
-        priority: "medium",
-        location: "All Areas",
-        isActive: true
-      },
-      {
-        title: "Route Closure",
-        message: "Main road to Dashashwamedh Ghat temporarily closed for maintenance.",
-        alertType: "route",
-        priority: "high",
-        location: "Dashashwamedh Ghat",
-        isActive: true
-      },
-      {
-        title: "Emergency Drill",
-        message: "Emergency evacuation drill completed successfully. All routes operational.",
-        alertType: "emergency",
-        priority: "low",
-        location: "Control Center",
-        isActive: false
-      }
-    ];
-
-    alerts.forEach(alertData => {
-      const alert: SafetyAlert = {
-        ...alertData,
-        id: randomUUID(),
-        createdBy: alertData.alertType === "emergency" ? "Emergency Team" : "System",
-        createdAt: new Date(Date.now() - Math.random() * 24 * 60 * 60 * 1000),
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        location: alertData.location,
-        isActive: alertData.isActive,
-      };
-      this.safetyAlerts.set(alert.id, alert);
-    });
-
-    // Add multiple sample spiritual events
-    const events = [
-      {
-        name: "Maha Aarti",
-        description: "Grand evening aarti ceremony at the holy ghats",
-        location: "Har Ki Pauri",
-        dateTime: new Date(Date.now() + 2 * 60 * 60 * 1000),
-        duration: 60,
-        isLive: false,
-        liveStreamUrl: "https://stream.example.com/maha-aarti"
-      },
-      {
-        name: "Morning Bhajan",
-        description: "Devotional songs and prayers to start the day",
-        location: "Dashashwamedh Ghat",
-        dateTime: new Date(Date.now() + 14 * 60 * 60 * 1000),
-        duration: 45,
-        isLive: true,
-        liveStreamUrl: "https://stream.example.com/morning-bhajan"
-      },
-      {
-        name: "Ganga Aarti",
-        description: "Sacred evening prayers to River Ganga",
-        location: "Assi Ghat",
-        dateTime: new Date(Date.now() + 6 * 60 * 60 * 1000),
-        duration: 90,
-        isLive: false,
-        liveStreamUrl: "https://stream.example.com/ganga-aarti"
-      },
-      {
-        name: "Satsang",
-        description: "Spiritual discourse by renowned saints",
-        location: "Triveni Sangam",
-        dateTime: new Date(Date.now() + 26 * 60 * 60 * 1000),
-        duration: 120,
-        isLive: false,
-        liveStreamUrl: ""
-      }
-    ];
-
-    events.forEach(eventData => {
-      const event: SpiritualEvent = {
-        ...eventData,
-        id: randomUUID(),
-        reminderUserIds: [],
-        createdAt: new Date(),
-      };
-      this.spiritualEvents.set(event.id, event);
-    });
-
-    // Add comprehensive sample crowd data
-    const crowdDataPoints = [
-      {
-        location: "Har Ki Pauri",
-        latitude: "29.9457",
-        longitude: "78.1642",
-        crowdCount: 8500,
-        densityLevel: "high"
-      },
-      {
-        location: "Dashashwamedh Ghat",
-        latitude: "25.3176",
-        longitude: "82.9739",
-        crowdCount: 12000,
-        densityLevel: "critical"
-      },
-      {
-        location: "Triveni Sangam",
-        latitude: "25.4358",
-        longitude: "81.8463",
-        crowdCount: 6500,
-        densityLevel: "medium"
-      },
-      {
-        location: "Assi Ghat",
-        latitude: "25.2677",
-        longitude: "82.9910",
-        crowdCount: 3200,
-        densityLevel: "low"
-      },
-      {
-        location: "Manikarnika Ghat",
-        latitude: "25.3072",
-        longitude: "82.9731",
-        crowdCount: 4800,
-        densityLevel: "medium"
-      },
-      {
-        location: "Ram Ghat",
-        latitude: "25.3190",
-        longitude: "82.9650",
-        crowdCount: 2100,
-        densityLevel: "low"
-      }
-    ];
-
-    crowdDataPoints.forEach(crowdPoint => {
-      const crowdData: CrowdData = {
-        ...crowdPoint,
-        id: randomUUID(),
-        timestamp: new Date(Date.now() - Math.random() * 60 * 60 * 1000),
-      };
-      this.crowdData.set(crowdData.id, crowdData);
-    });
-
-    // Add multiple help booths
-    const helpBooths = [
-      {
-        name: "Main Help Center",
-        location: "Har Ki Pauri Gate 1",
-        latitude: "29.9457",
-        longitude: "78.1642",
-        volunteers: ["Rajesh Volunteer", "Priya Volunteer"],
-        isActive: true,
-        contactNumber: "+91-1800-KUMBH",
-        services: ["Information", "First Aid", "Lost & Found"]
-      },
-      {
-        name: "Medical Aid Station",
-        location: "Dashashwamedh Ghat",
-        latitude: "25.3176",
-        longitude: "82.9739",
-        volunteers: ["Dr. Kumar", "Nurse Sharma"],
-        isActive: true,
-        contactNumber: "+91-1800-MEDICAL",
-        services: ["Medical Aid", "Emergency Response", "Ambulance"]
-      },
-      {
-        name: "Information Kiosk",
-        location: "Triveni Sangam",
-        latitude: "25.4358",
-        longitude: "81.8463",
-        volunteers: ["Guide Singh", "Helper Devi"],
-        isActive: true,
-        contactNumber: "+91-1800-INFO",
-        services: ["Tourist Information", "Route Guidance", "Language Support"]
-      },
-      {
-        name: "Security Post",
-        location: "Assi Ghat",
-        latitude: "25.2677",
-        longitude: "82.9910",
-        volunteers: ["Officer Yadav", "Constable Mishra"],
-        isActive: true,
-        contactNumber: "+91-100",
-        services: ["Security", "Crowd Control", "Emergency Response"]
-      }
-    ];
-
-    helpBooths.forEach(boothData => {
-      const booth: HelpBooth = {
-        ...boothData,
-        id: randomUUID(),
-      };
-      this.helpBooths.set(booth.id, booth);
-    });
-
-    // Add sample lost & found cases
-    const lostFoundCases = [
-      {
-        type: "missing_person",
-        reportedBy: "Rajesh Kumar",
-        contactPhone: "+91-9876543211",
-        description: "Missing: 8-year-old boy, Arjun Kumar. Last seen wearing blue shirt and khaki shorts.",
-        lastSeenLocation: "Har Ki Pauri",
-        status: "active",
-        isApproved: false,
-        assignedOfficer: null
-      },
-      {
-        type: "missing_item",
-        reportedBy: "Priya Sharma",
-        contactPhone: "+91-9876543213",
-        description: "Lost mobile phone - Samsung Galaxy S21, black color with floral phone case.",
-        lastSeenLocation: "Dashashwamedh Ghat",
-        status: "active",
-        isApproved: true,
-        assignedOfficer: "Officer Yadav"
-      },
-      {
-        type: "found_item",
-        reportedBy: "Volunteer Team",
-        contactPhone: "+91-1800-KUMBH",
-        description: "Found: Gold bracelet with initials 'SK' engraved. Found near prayer area.",
-        lastSeenLocation: "Triveni Sangam",
-        status: "active",
-        isApproved: true,
-        assignedOfficer: null
-      },
-      {
-        type: "missing_person",
-        reportedBy: "Sunita Devi",
-        contactPhone: "+91-9876543217",
-        description: "Missing: Elderly man, 70 years old, wearing white dhoti and orange shawl.",
-        lastSeenLocation: "Manikarnika Ghat",
-        status: "resolved",
-        isApproved: true,
-        assignedOfficer: "Officer Mishra"
-      }
-    ];
-
-    lostFoundCases.forEach(caseData => {
-      const lostFoundCase: LostAndFound = {
-        ...caseData,
-        id: randomUUID(),
-        createdAt: new Date(Date.now() - Math.random() * 48 * 60 * 60 * 1000),
-        resolvedAt: caseData.status === "resolved" ? new Date() : null,
-        status: caseData.status,
-        lastSeenLocation: caseData.lastSeenLocation,
-        isApproved: caseData.isApproved,
-        assignedOfficer: caseData.assignedOfficer,
-      };
-      this.lostFoundCases.set(lostFoundCase.id, lostFoundCase);
-    });
-
-    // Add sample cleanliness reports
-    const cleanlinessReports = [
-      {
-        location: "Har Ki Pauri Toilets",
-        facilityType: "toilet",
-        rating: 2,
-        feedback: "Toilets need immediate cleaning and maintenance. Water supply is irregular.",
-        reportedBy: "Rajesh Kumar",
-        isResolved: false,
-        assignedStaff: null
-      },
-      {
-        location: "Dashashwamedh Ghat",
-        facilityType: "ghat",
-        rating: 4,
-        feedback: "Ghat is generally clean but could use more waste bins.",
-        reportedBy: "Priya Sharma",
-        isResolved: true,
-        assignedStaff: "Cleaning Team A"
-      },
-      {
-        location: "Triveni Sangam Area",
-        facilityType: "general",
-        rating: 3,
-        feedback: "Area is moderately clean but has some plastic waste near the shore.",
-        reportedBy: "Amit Gupta",
-        isResolved: false,
-        assignedStaff: "Cleaning Team B"
-      },
-      {
-        location: "Assi Ghat Facilities",
-        facilityType: "toilet",
-        rating: 5,
-        feedback: "Excellent maintenance and cleanliness. Very satisfied.",
-        reportedBy: "Sunita Devi",
-        isResolved: true,
-        assignedStaff: "Cleaning Team C"
-      }
-    ];
-
-    cleanlinessReports.forEach(reportData => {
-      const report: CleanlinessReport = {
-        ...reportData,
-        id: randomUUID(),
-        createdAt: new Date(Date.now() - Math.random() * 72 * 60 * 60 * 1000),
-        resolvedAt: reportData.isResolved ? new Date() : null,
-        assignedStaff: reportData.assignedStaff,
-      };
-      this.cleanlinessReports.set(report.id, report);
-    });
+    const tempPath = `${this.filePath}.tmp`;
+    fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), "utf-8");
+    fs.renameSync(tempPath, this.filePath);
   }
 
-  // User methods
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.email === email);
+    const target = email.trim().toLowerCase();
+    return Array.from(this.users.values()).find((u) => u.email.toLowerCase() === target);
   }
 
   async getUserByQrId(qrId: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.qrId === qrId);
+    return Array.from(this.users.values()).find((u) => u.qrId === qrId);
   }
 
   async getAllUsers(): Promise<User[]> {
     return Array.from(this.users.values());
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser: InsertUser, customQrId?: string): Promise<User> {
     const id = randomUUID();
     const user: User = {
-      ...insertUser,
       id,
-      qrId: `KMB-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}-${Date.now().toString().slice(-4)}`,
-      isVerified: false,
-      isBlocked: false,
-      role: insertUser.role || "user",
-      savedRoutes: [],
-      language: "en",
+      email: insertUser.email.trim().toLowerCase(),
+      password: insertUser.password,
+      name: insertUser.name,
+      phone: insertUser.phone ?? null,
+      aadhaarNumber: insertUser.aadhaarNumber ?? null,
+      emergencyContact: insertUser.emergencyContact ?? null,
+      age: insertUser.age ?? null,
+      bloodGroup: insertUser.bloodGroup ?? null,
+      guardianContact: insertUser.guardianContact ?? null,
+      qrId: customQrId ?? generateQrId(),
+      isVerified: insertUser.isVerified ?? false,
+      isBlocked: insertUser.isBlocked ?? false,
+      role: insertUser.role ?? "user",
+      currentLocation: insertUser.currentLocation ?? null,
+      savedRoutes: (insertUser.savedRoutes ?? []) as string[],
+      language: insertUser.language ?? "en",
       createdAt: new Date(),
-      phone: insertUser.phone || null,
-      aadhaarNumber: insertUser.aadhaarNumber || null,
-      emergencyContact: insertUser.emergencyContact || null,
-      currentLocation: insertUser.currentLocation || null,
     };
     this.users.set(id, user);
+    this.saveToDisk();
     return user;
   }
 
   async updateUser(id: string, updates: Partial<User>): Promise<User> {
     const user = this.users.get(id);
     if (!user) throw new Error("User not found");
-    
-    const updatedUser = { ...user, ...updates };
+    const updatedUser: User = { ...user, ...updates };
     this.users.set(id, updatedUser);
+    this.saveToDisk();
     return updatedUser;
   }
 
-  // Safety Alert methods
+  async deleteUser(id: string): Promise<boolean> {
+    const deleted = this.users.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
+  }
+
   async getAllSafetyAlerts(): Promise<SafetyAlert[]> {
-    return Array.from(this.safetyAlerts.values());
+    return Array.from(this.safetyAlerts.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
   }
 
   async createSafetyAlert(insertAlert: InsertSafetyAlert): Promise<SafetyAlert> {
     const id = randomUUID();
     const alert: SafetyAlert = {
-      ...insertAlert,
       id,
+      title: insertAlert.title,
+      message: insertAlert.message,
+      alertType: insertAlert.alertType,
+      priority: insertAlert.priority,
+      location: insertAlert.location ?? null,
+      isActive: insertAlert.isActive ?? true,
+      createdBy: insertAlert.createdBy,
       createdAt: new Date(),
-      expiresAt: insertAlert.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000),
-      location: insertAlert.location || null,
-      isActive: insertAlert.isActive || null,
+      expiresAt: insertAlert.expiresAt ?? null,
     };
     this.safetyAlerts.set(id, alert);
+    this.saveToDisk();
     return alert;
   }
 
   async updateSafetyAlert(id: string, updates: Partial<SafetyAlert>): Promise<SafetyAlert> {
     const alert = this.safetyAlerts.get(id);
     if (!alert) throw new Error("Safety alert not found");
-    
     const updatedAlert = { ...alert, ...updates };
     this.safetyAlerts.set(id, updatedAlert);
+    this.saveToDisk();
     return updatedAlert;
   }
 
-  // Spiritual Event methods
+  async deleteSafetyAlert(id: string): Promise<boolean> {
+    const deleted = this.safetyAlerts.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
+  }
+
   async getAllSpiritualEvents(): Promise<SpiritualEvent[]> {
-    return Array.from(this.spiritualEvents.values());
+    return Array.from(this.spiritualEvents.values()).sort(
+      (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime(),
+    );
+  }
+
+  async getSpiritualEvent(id: string): Promise<SpiritualEvent | undefined> {
+    return this.spiritualEvents.get(id);
   }
 
   async createSpiritualEvent(insertEvent: InsertSpiritualEvent): Promise<SpiritualEvent> {
     const id = randomUUID();
     const event: SpiritualEvent = {
-      ...insertEvent,
       id,
+      name: insertEvent.name,
+      description: insertEvent.description ?? null,
+      location: insertEvent.location,
+      dateTime: insertEvent.dateTime,
+      duration: insertEvent.duration ?? null,
+      isLive: insertEvent.isLive ?? false,
+      liveStreamUrl: insertEvent.liveStreamUrl ?? null,
+      reminderUserIds: (insertEvent.reminderUserIds ?? []) as string[],
       createdAt: new Date(),
-      description: insertEvent.description || null,
-      duration: insertEvent.duration || null,
-      liveStreamUrl: insertEvent.liveStreamUrl || null,
-      isLive: insertEvent.isLive || null,
-      reminderUserIds: (insertEvent.reminderUserIds || []) as string[],
     };
     this.spiritualEvents.set(id, event);
+    this.saveToDisk();
     return event;
   }
 
   async updateSpiritualEvent(id: string, updates: Partial<SpiritualEvent>): Promise<SpiritualEvent> {
     const event = this.spiritualEvents.get(id);
     if (!event) throw new Error("Spiritual event not found");
-    
     const updatedEvent = { ...event, ...updates };
     this.spiritualEvents.set(id, updatedEvent);
+    this.saveToDisk();
     return updatedEvent;
   }
 
-  // Lost & Found methods
+  async deleteSpiritualEvent(id: string): Promise<boolean> {
+    const deleted = this.spiritualEvents.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
+  }
+
   async getAllLostFoundCases(): Promise<LostAndFound[]> {
-    return Array.from(this.lostFoundCases.values());
+    return Array.from(this.lostFoundCases.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+  }
+
+  async getLostFoundCase(id: string): Promise<LostAndFound | undefined> {
+    return this.lostFoundCases.get(id);
   }
 
   async createLostFoundCase(insertCase: InsertLostAndFound): Promise<LostAndFound> {
     const id = randomUUID();
     const case_: LostAndFound = {
-      ...insertCase,
       id,
+      caseNumber: insertCase.caseNumber ?? `LF-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`,
+      type: insertCase.type,
+      name: insertCase.name ?? null,
+      category: insertCase.category ?? null,
+      priority: insertCase.priority ?? "medium",
+      reportedBy: insertCase.reportedBy,
+      contactPhone: insertCase.contactPhone,
+      description: insertCase.description,
+      lastSeenLocation: insertCase.lastSeenLocation ?? null,
+      lastSeenTime: insertCase.lastSeenTime ?? new Date(),
+      status: insertCase.status ?? "active",
+      isApproved: insertCase.isApproved ?? false,
+      assignedOfficer: insertCase.assignedOfficer ?? null,
+      resolvedBy: insertCase.resolvedBy ?? null,
       createdAt: new Date(),
       resolvedAt: null,
-      status: insertCase.status || null,
-      lastSeenLocation: insertCase.lastSeenLocation || null,
-      isApproved: insertCase.isApproved || null,
-      assignedOfficer: insertCase.assignedOfficer || null,
     };
     this.lostFoundCases.set(id, case_);
+    this.saveToDisk();
     return case_;
   }
 
   async updateLostFoundCase(id: string, updates: Partial<LostAndFound>): Promise<LostAndFound> {
     const case_ = this.lostFoundCases.get(id);
     if (!case_) throw new Error("Lost & Found case not found");
-    
     const updatedCase = { ...case_, ...updates };
     this.lostFoundCases.set(id, updatedCase);
+    this.saveToDisk();
     return updatedCase;
   }
 
-  // Cleanliness Report methods
+  async deleteLostFoundCase(id: string): Promise<boolean> {
+    const deleted = this.lostFoundCases.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
+  }
+
   async getAllCleanlinessReports(): Promise<CleanlinessReport[]> {
-    return Array.from(this.cleanlinessReports.values());
+    return Array.from(this.cleanlinessReports.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
   }
 
   async createCleanlinessReport(insertReport: InsertCleanlinessReport): Promise<CleanlinessReport> {
     const id = randomUUID();
     const report: CleanlinessReport = {
-      ...insertReport,
       id,
+      location: insertReport.location,
+      facilityType: insertReport.facilityType,
+      rating: insertReport.rating,
+      feedback: insertReport.feedback ?? null,
+      reportedBy: insertReport.reportedBy,
+      isResolved: insertReport.isResolved ?? false,
+      assignedStaff: insertReport.assignedStaff ?? null,
       createdAt: new Date(),
       resolvedAt: null,
-      feedback: insertReport.feedback || null,
-      isResolved: insertReport.isResolved || null,
-      assignedStaff: insertReport.assignedStaff || null,
     };
     this.cleanlinessReports.set(id, report);
+    this.saveToDisk();
     return report;
   }
 
   async updateCleanlinessReport(id: string, updates: Partial<CleanlinessReport>): Promise<CleanlinessReport> {
     const report = this.cleanlinessReports.get(id);
     if (!report) throw new Error("Cleanliness report not found");
-    
     const updatedReport = { ...report, ...updates };
     this.cleanlinessReports.set(id, updatedReport);
+    this.saveToDisk();
     return updatedReport;
   }
 
-  // Crowd Data methods
   async getAllCrowdData(): Promise<CrowdData[]> {
     return Array.from(this.crowdData.values());
   }
@@ -660,15 +466,19 @@ export class MemStorage implements IStorage {
   async createCrowdData(insertData: InsertCrowdData): Promise<CrowdData> {
     const id = randomUUID();
     const data: CrowdData = {
-      ...insertData,
       id,
+      location: insertData.location,
+      latitude: insertData.latitude,
+      longitude: insertData.longitude,
+      crowdCount: insertData.crowdCount,
+      densityLevel: insertData.densityLevel,
       timestamp: new Date(),
     };
     this.crowdData.set(id, data);
+    this.saveToDisk();
     return data;
   }
 
-  // Help Booth methods
   async getAllHelpBooths(): Promise<HelpBooth[]> {
     return Array.from(this.helpBooths.values());
   }
@@ -676,31 +486,40 @@ export class MemStorage implements IStorage {
   async createHelpBooth(insertBooth: InsertHelpBooth): Promise<HelpBooth> {
     const id = randomUUID();
     const booth: HelpBooth = {
-      ...insertBooth,
       id,
-      isActive: insertBooth.isActive || null,
-      volunteers: (insertBooth.volunteers || []) as string[],
-      contactNumber: insertBooth.contactNumber || null,
-      services: (insertBooth.services || []) as string[],
+      name: insertBooth.name,
+      location: insertBooth.location,
+      latitude: insertBooth.latitude,
+      longitude: insertBooth.longitude,
+      volunteers: (insertBooth.volunteers ?? []) as string[],
+      isActive: insertBooth.isActive ?? true,
+      contactNumber: insertBooth.contactNumber ?? null,
+      services: (insertBooth.services ?? []) as string[],
     };
     this.helpBooths.set(id, booth);
+    this.saveToDisk();
     return booth;
   }
 
   async updateHelpBooth(id: string, updates: Partial<HelpBooth>): Promise<HelpBooth> {
     const booth = this.helpBooths.get(id);
     if (!booth) throw new Error("Help booth not found");
-    
     const updatedBooth = { ...booth, ...updates };
     this.helpBooths.set(id, updatedBooth);
+    this.saveToDisk();
     return updatedBooth;
   }
 
-  // Chat Message methods
+  async deleteHelpBooth(id: string): Promise<boolean> {
+    const deleted = this.helpBooths.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
+  }
+
   async getChatMessages(userId?: string): Promise<ChatMessage[]> {
     const messages = Array.from(this.chatMessages.values());
     if (userId) {
-      return messages.filter(msg => msg.userId === userId);
+      return messages.filter((msg) => msg.userId === userId);
     }
     return messages;
   }
@@ -708,36 +527,486 @@ export class MemStorage implements IStorage {
   async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
     const id = randomUUID();
     const message: ChatMessage = {
-      ...insertMessage,
       id,
+      userId: insertMessage.userId ?? null,
+      message: insertMessage.message,
+      response: insertMessage.response ?? null,
+      language: insertMessage.language ?? "en",
+      sessionId: insertMessage.sessionId ?? null,
       createdAt: new Date(),
-      language: insertMessage.language || null,
-      userId: insertMessage.userId || null,
-      response: insertMessage.response || null,
-      sessionId: insertMessage.sessionId || null,
     };
     this.chatMessages.set(id, message);
+    this.saveToDisk();
     return message;
   }
 
-  // Dashboard Stats
-  async getDashboardStats(): Promise<{
-    totalUsers: number;
-    activePilgrims: number;
-    lostFoundCases: number;
-    activeAlerts: number;
-  }> {
+  async getAllContactSubmissions(): Promise<ContactSubmission[]> {
+    return Array.from(this.contactSubmissions.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+  }
+
+  async createContactSubmission(submission: InsertContactSubmission): Promise<ContactSubmission> {
+    const id = randomUUID();
+    const record: ContactSubmission = {
+      id,
+      name: submission.name,
+      email: submission.email,
+      phone: submission.phone ?? null,
+      subject: submission.subject,
+      message: submission.message,
+      category: submission.category ?? "general",
+      status: submission.status ?? "new",
+      createdAt: new Date(),
+    };
+    this.contactSubmissions.set(id, record);
+    this.saveToDisk();
+    return record;
+  }
+
+  async updateContactSubmission(id: string, updates: Partial<ContactSubmission>): Promise<ContactSubmission> {
+    const existing = this.contactSubmissions.get(id);
+    if (!existing) throw new Error("Contact submission not found");
+    const updated = { ...existing, ...updates };
+    this.contactSubmissions.set(id, updated);
+    this.saveToDisk();
+    return updated;
+  }
+
+  async getAllCrowdReports(): Promise<CrowdReport[]> {
+    return Array.from(this.crowdReports.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+  }
+
+  async createCrowdReport(report: InsertCrowdReport): Promise<CrowdReport> {
+    const id = randomUUID();
+    const record: CrowdReport = {
+      id,
+      location: report.location,
+      reportType: report.reportType,
+      severity: report.severity ?? "medium",
+      description: report.description ?? null,
+      reportedBy: report.reportedBy ?? "Anonymous",
+      userLocation: report.userLocation ?? null,
+      createdAt: new Date(),
+    };
+    this.crowdReports.set(id, record);
+    this.saveToDisk();
+    return record;
+  }
+
+  async getAllAssistanceRequests(): Promise<AssistanceRequest[]> {
+    return Array.from(this.assistanceRequests.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+  }
+
+  async createAssistanceRequest(request: InsertAssistanceRequest): Promise<AssistanceRequest> {
+    const id = randomUUID();
+    const record: AssistanceRequest = {
+      id,
+      ticketId: request.ticketId,
+      requestType: request.requestType,
+      location: request.location,
+      description: request.description ?? null,
+      urgency: request.urgency ?? "medium",
+      status: request.status ?? "open",
+      contactPhone: request.contactPhone ?? null,
+      reportedBy: request.reportedBy ?? "Anonymous",
+      userLocation: request.userLocation ?? null,
+      assignedVolunteer: request.assignedVolunteer ?? null,
+      createdAt: new Date(),
+      resolvedAt: null,
+    };
+    this.assistanceRequests.set(id, record);
+    this.saveToDisk();
+    return record;
+  }
+
+  async updateAssistanceRequest(id: string, updates: Partial<AssistanceRequest>): Promise<AssistanceRequest> {
+    const existing = this.assistanceRequests.get(id);
+    if (!existing) throw new Error("Assistance request not found");
+    const updated = { ...existing, ...updates };
+    this.assistanceRequests.set(id, updated);
+    this.saveToDisk();
+    return updated;
+  }
+
+  async getAllEmergencyCallLogs(): Promise<EmergencyCallLog[]> {
+    return Array.from(this.emergencyCallLogs.values()).sort(
+      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+    );
+  }
+
+  async createEmergencyCallLog(log: InsertEmergencyCallLog): Promise<EmergencyCallLog> {
+    const id = randomUUID();
+    const record: EmergencyCallLog = {
+      id,
+      service: log.service,
+      number: log.number,
+      userId: log.userId ?? null,
+      userLocation: log.userLocation ?? null,
+      createdAt: new Date(),
+    };
+    this.emergencyCallLogs.set(id, record);
+    this.saveToDisk();
+    return record;
+  }
+
+  async getDashboardStats(): Promise<DashboardStats> {
     const users = Array.from(this.users.values());
     const alerts = Array.from(this.safetyAlerts.values());
     const cases = Array.from(this.lostFoundCases.values());
 
     return {
       totalUsers: users.length,
-      activePilgrims: users.filter(u => !u.isBlocked).length,
-      lostFoundCases: cases.filter(c => c.status === "active").length,
-      activeAlerts: alerts.filter(a => a.isActive).length,
+      activePilgrims: users.filter((u) => !u.isBlocked).length,
+      lostFoundCases: cases.filter((c) => c.status === "active").length,
+      activeAlerts: alerts.filter((a) => a.isActive).length,
     };
   }
 }
 
-export const storage = new MemStorage();
+type DrizzleDb = NonNullable<typeof db>;
+
+/**
+ * PostgreSQL storage powered by Drizzle ORM when DATABASE_URL is configured.
+ */
+export class DbStorage implements IStorage {
+  constructor(private database: DrizzleDb) {}
+
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await this.database.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await this.database
+      .select()
+      .from(users)
+      .where(eq(users.email, email.trim().toLowerCase()));
+    return user;
+  }
+
+  async getUserByQrId(qrId: string): Promise<User | undefined> {
+    const [user] = await this.database.select().from(users).where(eq(users.qrId, qrId));
+    return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return this.database.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async createUser(insertUser: InsertUser, customQrId?: string): Promise<User> {
+    const [user] = await this.database
+      .insert(users)
+      .values({
+        ...insertUser,
+        email: insertUser.email.trim().toLowerCase(),
+        qrId: customQrId ?? generateQrId(),
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUser(id: string, updates: Partial<User>): Promise<User> {
+    const [user] = await this.database
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, id))
+      .returning();
+    if (!user) throw new Error("User not found");
+    return user;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const deleted = await this.database.delete(users).where(eq(users.id, id)).returning({ id: users.id });
+    return deleted.length > 0;
+  }
+
+  async getAllSafetyAlerts(): Promise<SafetyAlert[]> {
+    return this.database.select().from(safetyAlerts).orderBy(desc(safetyAlerts.createdAt));
+  }
+
+  async createSafetyAlert(insertAlert: InsertSafetyAlert): Promise<SafetyAlert> {
+    const [alert] = await this.database.insert(safetyAlerts).values(insertAlert).returning();
+    return alert;
+  }
+
+  async updateSafetyAlert(id: string, updates: Partial<SafetyAlert>): Promise<SafetyAlert> {
+    const [alert] = await this.database
+      .update(safetyAlerts)
+      .set(updates)
+      .where(eq(safetyAlerts.id, id))
+      .returning();
+    if (!alert) throw new Error("Safety alert not found");
+    return alert;
+  }
+
+  async deleteSafetyAlert(id: string): Promise<boolean> {
+    const deleted = await this.database
+      .delete(safetyAlerts)
+      .where(eq(safetyAlerts.id, id))
+      .returning({ id: safetyAlerts.id });
+    return deleted.length > 0;
+  }
+
+  async getAllSpiritualEvents(): Promise<SpiritualEvent[]> {
+    return this.database.select().from(spiritualEvents).orderBy(spiritualEvents.dateTime);
+  }
+
+  async getSpiritualEvent(id: string): Promise<SpiritualEvent | undefined> {
+    const [event] = await this.database
+      .select()
+      .from(spiritualEvents)
+      .where(eq(spiritualEvents.id, id));
+    return event;
+  }
+
+  async createSpiritualEvent(insertEvent: InsertSpiritualEvent): Promise<SpiritualEvent> {
+    const [event] = await this.database.insert(spiritualEvents).values(insertEvent).returning();
+    return event;
+  }
+
+  async updateSpiritualEvent(id: string, updates: Partial<SpiritualEvent>): Promise<SpiritualEvent> {
+    const [event] = await this.database
+      .update(spiritualEvents)
+      .set(updates)
+      .where(eq(spiritualEvents.id, id))
+      .returning();
+    if (!event) throw new Error("Spiritual event not found");
+    return event;
+  }
+
+  async deleteSpiritualEvent(id: string): Promise<boolean> {
+    const deleted = await this.database
+      .delete(spiritualEvents)
+      .where(eq(spiritualEvents.id, id))
+      .returning({ id: spiritualEvents.id });
+    return deleted.length > 0;
+  }
+
+  async getAllLostFoundCases(): Promise<LostAndFound[]> {
+    return this.database.select().from(lostAndFound).orderBy(desc(lostAndFound.createdAt));
+  }
+
+  async getLostFoundCase(id: string): Promise<LostAndFound | undefined> {
+    const [case_] = await this.database
+      .select()
+      .from(lostAndFound)
+      .where(eq(lostAndFound.id, id));
+    return case_;
+  }
+
+  async createLostFoundCase(insertCase: InsertLostAndFound): Promise<LostAndFound> {
+    const [case_] = await this.database
+      .insert(lostAndFound)
+      .values({
+        ...insertCase,
+        caseNumber:
+          insertCase.caseNumber ??
+          `LF-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`,
+      })
+      .returning();
+    return case_;
+  }
+
+  async updateLostFoundCase(id: string, updates: Partial<LostAndFound>): Promise<LostAndFound> {
+    const [case_] = await this.database
+      .update(lostAndFound)
+      .set(updates)
+      .where(eq(lostAndFound.id, id))
+      .returning();
+    if (!case_) throw new Error("Lost & Found case not found");
+    return case_;
+  }
+
+  async deleteLostFoundCase(id: string): Promise<boolean> {
+    const deleted = await this.database
+      .delete(lostAndFound)
+      .where(eq(lostAndFound.id, id))
+      .returning({ id: lostAndFound.id });
+    return deleted.length > 0;
+  }
+
+  async getAllCleanlinessReports(): Promise<CleanlinessReport[]> {
+    return this.database
+      .select()
+      .from(cleanlinessReports)
+      .orderBy(desc(cleanlinessReports.createdAt));
+  }
+
+  async createCleanlinessReport(insertReport: InsertCleanlinessReport): Promise<CleanlinessReport> {
+    const [report] = await this.database
+      .insert(cleanlinessReports)
+      .values(insertReport)
+      .returning();
+    return report;
+  }
+
+  async updateCleanlinessReport(
+    id: string,
+    updates: Partial<CleanlinessReport>,
+  ): Promise<CleanlinessReport> {
+    const [report] = await this.database
+      .update(cleanlinessReports)
+      .set(updates)
+      .where(eq(cleanlinessReports.id, id))
+      .returning();
+    if (!report) throw new Error("Cleanliness report not found");
+    return report;
+  }
+
+  async getAllCrowdData(): Promise<CrowdData[]> {
+    return this.database.select().from(crowdData).orderBy(desc(crowdData.timestamp));
+  }
+
+  async createCrowdData(insertData: InsertCrowdData): Promise<CrowdData> {
+    const [data] = await this.database.insert(crowdData).values(insertData).returning();
+    return data;
+  }
+
+  async getAllHelpBooths(): Promise<HelpBooth[]> {
+    return this.database.select().from(helpBooths);
+  }
+
+  async createHelpBooth(insertBooth: InsertHelpBooth): Promise<HelpBooth> {
+    const [booth] = await this.database.insert(helpBooths).values(insertBooth).returning();
+    return booth;
+  }
+
+  async updateHelpBooth(id: string, updates: Partial<HelpBooth>): Promise<HelpBooth> {
+    const [booth] = await this.database
+      .update(helpBooths)
+      .set(updates)
+      .where(eq(helpBooths.id, id))
+      .returning();
+    if (!booth) throw new Error("Help booth not found");
+    return booth;
+  }
+
+  async deleteHelpBooth(id: string): Promise<boolean> {
+    const deleted = await this.database
+      .delete(helpBooths)
+      .where(eq(helpBooths.id, id))
+      .returning({ id: helpBooths.id });
+    return deleted.length > 0;
+  }
+
+  async getChatMessages(userId?: string): Promise<ChatMessage[]> {
+    if (userId) {
+      return this.database
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(desc(chatMessages.createdAt));
+    }
+    return this.database.select().from(chatMessages).orderBy(desc(chatMessages.createdAt));
+  }
+
+  async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
+    const [message] = await this.database
+      .insert(chatMessages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getAllContactSubmissions(): Promise<ContactSubmission[]> {
+    return this.database
+      .select()
+      .from(contactSubmissions)
+      .orderBy(desc(contactSubmissions.createdAt));
+  }
+
+  async createContactSubmission(submission: InsertContactSubmission): Promise<ContactSubmission> {
+    const [record] = await this.database
+      .insert(contactSubmissions)
+      .values(submission)
+      .returning();
+    return record;
+  }
+
+  async updateContactSubmission(
+    id: string,
+    updates: Partial<ContactSubmission>,
+  ): Promise<ContactSubmission> {
+    const [record] = await this.database
+      .update(contactSubmissions)
+      .set(updates)
+      .where(eq(contactSubmissions.id, id))
+      .returning();
+    if (!record) throw new Error("Contact submission not found");
+    return record;
+  }
+
+  async getAllCrowdReports(): Promise<CrowdReport[]> {
+    return this.database.select().from(crowdReports).orderBy(desc(crowdReports.createdAt));
+  }
+
+  async createCrowdReport(report: InsertCrowdReport): Promise<CrowdReport> {
+    const [record] = await this.database.insert(crowdReports).values(report).returning();
+    return record;
+  }
+
+  async getAllAssistanceRequests(): Promise<AssistanceRequest[]> {
+    return this.database
+      .select()
+      .from(assistanceRequests)
+      .orderBy(desc(assistanceRequests.createdAt));
+  }
+
+  async createAssistanceRequest(request: InsertAssistanceRequest): Promise<AssistanceRequest> {
+    const [record] = await this.database
+      .insert(assistanceRequests)
+      .values(request)
+      .returning();
+    return record;
+  }
+
+  async updateAssistanceRequest(
+    id: string,
+    updates: Partial<AssistanceRequest>,
+  ): Promise<AssistanceRequest> {
+    const [record] = await this.database
+      .update(assistanceRequests)
+      .set(updates)
+      .where(eq(assistanceRequests.id, id))
+      .returning();
+    if (!record) throw new Error("Assistance request not found");
+    return record;
+  }
+
+  async getAllEmergencyCallLogs(): Promise<EmergencyCallLog[]> {
+    return this.database
+      .select()
+      .from(emergencyCallLogs)
+      .orderBy(desc(emergencyCallLogs.createdAt));
+  }
+
+  async createEmergencyCallLog(log: InsertEmergencyCallLog): Promise<EmergencyCallLog> {
+    const [record] = await this.database.insert(emergencyCallLogs).values(log).returning();
+    return record;
+  }
+
+  async getDashboardStats(): Promise<DashboardStats> {
+    const [allUsers, allAlerts, allCases] = await Promise.all([
+      this.getAllUsers(),
+      this.getAllSafetyAlerts(),
+      this.getAllLostFoundCases(),
+    ]);
+
+    return {
+      totalUsers: allUsers.length,
+      activePilgrims: allUsers.filter((u) => !u.isBlocked).length,
+      lostFoundCases: allCases.filter((c) => c.status === "active").length,
+      activeAlerts: allAlerts.filter((a) => a.isActive).length,
+    };
+  }
+}
+
+const localDbPath = path.resolve(process.cwd(), "data", "kumbh-rakshak-db.json");
+
+export const storage: IStorage = db ? new DbStorage(db) : new FileStorage(localDbPath);
+export const storageMode = db ? "postgresql" : "local-file";

@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Map } from "@/components/ui/map";
 import { Layout } from "@/components/Layout";
-import { getDocuments, subscribeToCollection } from "@/lib/firebase";
+import { api, subscribeToWebSocket } from "@/lib/api";
 import { Navigation, Shield, Leaf, Microchip, Phone, Search, AlertTriangle, Calendar, MapPin, QrCode, MessageSquare, Bell } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import QRGenerator from "@/components/QRGenerator";
@@ -40,73 +40,75 @@ export default function HomePage() {
   const [showQRModal, setShowQRModal] = useState(false);
 
   useEffect(() => {
-    // Load dynamic data from Firebase
     loadSpiritualEvents();
     loadCrowdData();
     loadRealTimeStats();
 
-    // Real-time stats updates with more realistic data
-    const statsInterval = setInterval(() => {
-      setStats(prev => ({
-        ...prev,
-        liveVisitors: Math.max(200000, prev.liveVisitors + Math.floor(Math.random() * 200) - 100),
-        safetyAlerts: Math.floor(Math.random() * 15) + 5,
-        activeRoutes: Math.floor(Math.random() * 100) + 800,
-      }));
-    }, 15000); // Update every 15 seconds for more dynamic feel
+    const unsubscribeWs = subscribeToWebSocket((event) => {
+      if (event.topic === "safety_alert" || event.topic === "emergency_alert") {
+        loadRealTimeStats();
+      } else if (event.topic === "spiritual_event_update") {
+        loadSpiritualEvents();
+      } else if (event.topic === "crowd_update") {
+        loadCrowdData();
+      }
+    });
 
-    return () => clearInterval(statsInterval);
+    return () => {
+      unsubscribeWs();
+    };
   }, []);
 
   const loadRealTimeStats = async () => {
     try {
-      // Load safety alerts count
-      const safetyData = await getDocuments("safetyAlerts");
-      const activeAlerts = safetyData.filter((alert: any) => alert.isActive).length;
-      
+      const [safetyData, dashboardStats] = await Promise.all([
+        api.getSafetyAlerts(),
+        api.getDashboardStats(),
+      ]);
+      const activeAlerts = Array.isArray(safetyData)
+        ? safetyData.filter((alert: any) => alert.isActive).length
+        : 0;
+
       setStats(prev => ({
         ...prev,
-        safetyAlerts: activeAlerts || Math.floor(Math.random() * 15) + 5,
+        liveVisitors: dashboardStats?.activePilgrims
+          ? 245000 + dashboardStats.activePilgrims
+          : prev.liveVisitors,
+        safetyAlerts: activeAlerts,
       }));
     } catch (error) {
-      console.log("Using fallback stats data");
+      console.error("Failed to load real-time stats:", error);
     }
   };
 
   const loadSpiritualEvents = async () => {
-    setSpiritualEvents([
-      {
-        id: "1",
-        name: "Mahakal Bhasma Aarti",
-        location: "Mahakaleshwar Temple",
-        dateTime: { toDate: () => new Date(Date.now() + 2 * 60 * 60 * 1000) },
-        isLive: Math.random() > 0.5,
-      },
-      {
-        id: "2",
-        name: "Ganga Aarti",
-        location: "Triveni Sangam", 
-        dateTime: { toDate: () => new Date(Date.now() + 6 * 60 * 60 * 1000) },
-        isLive: false,
-      },
-      {
-        id: "3",
-        name: "Sandhya Aarti",
-        location: "Ujjain Temple",
-        dateTime: { toDate: () => new Date(Date.now() + 8 * 60 * 60 * 1000) },
-        isLive: false,
+    try {
+      const data = await api.getSpiritualEvents();
+      if (Array.isArray(data) && data.length > 0) {
+        setSpiritualEvents(
+          data.slice(0, 3).map((event: any) => ({
+            id: event.id,
+            name: event.name,
+            location: event.location,
+            dateTime: { toDate: () => new Date(event.dateTime) },
+            isLive: Boolean(event.isLive),
+          })),
+        );
       }
-    ]);
+    } catch (error) {
+      console.error("Failed to load spiritual events:", error);
+    }
   };
 
   const loadCrowdData = async () => {
-    setCrowdData([
-      { location: "Mahakal Temple Main Gate", latitude: "23.1815", longitude: "75.7682", crowdCount: 8500, densityLevel: "high", waitTime: "45 min" },
-      { location: "Male Route Section", latitude: "23.1820", longitude: "75.7685", crowdCount: 6200, densityLevel: "medium", waitTime: "25 min" },
-      { location: "Female Route Section", latitude: "23.1810", longitude: "75.7685", crowdCount: 4100, densityLevel: "medium", waitTime: "15 min" },
-      { location: "Senior Citizens Path", latitude: "23.1825", longitude: "75.7680", crowdCount: 1200, densityLevel: "low", waitTime: "5 min" },
-      { location: "Temple Inner Sanctum", latitude: "23.1818", longitude: "75.7678", crowdCount: 3500, densityLevel: "medium", waitTime: "20 min" }
-    ]);
+    try {
+      const data = await api.getCrowdData();
+      if (Array.isArray(data) && data.length > 0) {
+        setCrowdData(data);
+      }
+    } catch (error) {
+      console.error("Failed to load crowd data:", error);
+    }
   };
 
   const scrollToSection = (sectionId: string) => {
@@ -430,7 +432,19 @@ export default function HomePage() {
             <DialogTitle>Generate Your Kumbh Rakshak QR Code</DialogTitle>
           </DialogHeader>
           {user && userProfile && (
-            <QRGenerator userProfile={userProfile} />
+            <QRGenerator
+              userProfile={{
+                uid: userProfile.uid,
+                name: userProfile.name,
+                email: userProfile.email,
+                phone: userProfile.phone || undefined,
+                qrId: userProfile.qrId || "",
+                emergencyContact: userProfile.emergencyContact || undefined,
+                age: userProfile.age ?? undefined,
+                bloodGroup: userProfile.bloodGroup || undefined,
+                guardianContact: userProfile.guardianContact || undefined,
+              }}
+            />
           )}
         </DialogContent>
       </Dialog>

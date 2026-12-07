@@ -12,7 +12,7 @@ import { Layout } from "@/components/Layout";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
-import { api, createPollingSubscription } from "@/lib/api";
+import { api, createPollingSubscription, subscribeToWebSocket } from "@/lib/api";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { 
@@ -35,6 +35,7 @@ interface User {
   isVerified: boolean;
   isBlocked: boolean;
   role: string;
+  currentLocation?: string | null;
   createdAt: any;
 }
 
@@ -141,27 +142,8 @@ export default function AdminDashboard() {
         api.getHelpBooths(),
       ]);
 
-      // Process lost & found data and include localStorage reports
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const processedLocalReports = localReports.map((item: any) => ({
-        id: item.id,
-        type: item.type === "person" ? "missing_person" : "missing_item",
-        reportedBy: item.reportedBy || "Anonymous",
-        contactPhone: item.contact,
-        description: `Name: ${item.name}\n\nDescription: ${item.description}\n\nCategory: ${item.category || 'General'}`,
-        lastSeenLocation: item.location,
-        status: item.status || "active",
-        isApproved: false,
-        assignedOfficer: null,
-        createdAt: new Date(item.reportedAt),
-        name: item.name,
-        category: item.category || "General"
-      }));
-
-      const allLostFoundCases = [...lostFoundData, ...processedLocalReports];
-
       setUsers(usersData as User[]);
-      setLostFoundCases(allLostFoundCases as LostFoundCase[]);
+      setLostFoundCases(lostFoundData as LostFoundCase[]);
       setCleanlinessReports(cleanlinessData as CleanlinessReport[]);
       setCrowdData(crowdDataResult);
       setSafetyAlerts(alertsData);
@@ -172,11 +154,11 @@ export default function AdminDashboard() {
       setStats({
         totalUsers: usersData.length,
         activePilgrims: usersData.filter((u: any) => !u.isBlocked).length,
-        lostFoundCases: allLostFoundCases.filter((c: any) => c.status === "active").length,
+        lostFoundCases: lostFoundData.filter((c: any) => c.status === "active").length,
         activeAlerts: alertsData.filter((a: any) => a.isActive).length,
       });
 
-      console.log("Admin dashboard loaded:", allLostFoundCases.length, "lost & found cases");
+      console.log("Admin dashboard loaded:", lostFoundData.length, "lost & found cases");
     } catch (error) {
       console.error("Error loading data:", error);
       toast({
@@ -190,42 +172,37 @@ export default function AdminDashboard() {
   };
 
   const setupRealtimeListeners = () => {
-    // Setup polling for real-time updates
     const unsubscribeAlerts = createPollingSubscription("/api/safety-alerts", (data) => {
       setSafetyAlerts(data);
       setStats(prev => ({ ...prev, activeAlerts: data.filter((a: any) => a.isActive).length }));
-    }, 5000);
+    }, 10000);
 
-    const unsubscribeCrowd = createPollingSubscription("/api/crowd-data", setCrowdData, 3000);
-    
+    const unsubscribeCrowd = createPollingSubscription("/api/crowd-data", setCrowdData, 8000);
+
     const unsubscribeLostFound = createPollingSubscription("/api/lost-found", (data) => {
-      // Include localStorage data with API data
-      const localReports = JSON.parse(localStorage.getItem('lostFoundReports') || '[]');
-      const processedLocalReports = localReports.map((item: any) => ({
-        id: item.id,
-        type: item.type === "person" ? "missing_person" : "missing_item",
-        reportedBy: item.reportedBy || "Anonymous",
-        contactPhone: item.contact,
-        description: `Name: ${item.name}\n\nDescription: ${item.description}\n\nCategory: ${item.category || 'General'}`,
-        lastSeenLocation: item.location,
-        status: item.status || "active",
-        isApproved: false,
-        assignedOfficer: null,
-        createdAt: new Date(item.reportedAt),
-        name: item.name,
-        category: item.category || "General"
-      }));
+      setLostFoundCases(data);
+      setStats(prev => ({ ...prev, lostFoundCases: data.filter((c: any) => c.status === "active").length }));
+    }, 10000);
 
-      const allCases = [...data, ...processedLocalReports];
-      setLostFoundCases(allCases);
-      setStats(prev => ({ ...prev, lostFoundCases: allCases.filter((c: any) => c.status === "active").length }));
-    }, 5000);
+    const unsubscribeWs = subscribeToWebSocket((event) => {
+      if (
+        event.topic === "safety_alert" ||
+        event.topic === "emergency_alert" ||
+        event.topic === "crowd_update" ||
+        event.topic === "lost_found_update" ||
+        event.topic === "cleanliness_update" ||
+        event.topic === "help_booth_update" ||
+        event.topic === "spiritual_event_update"
+      ) {
+        loadAllData();
+      }
+    });
 
-    // Cleanup function
     return () => {
       unsubscribeAlerts();
       unsubscribeCrowd();
       unsubscribeLostFound();
+      unsubscribeWs();
     };
   };
 
@@ -396,7 +373,7 @@ export default function AdminDashboard() {
         description: "The owner has been notified via their registered contact details.",
       });
       
-      fetchDashboardData();
+      loadAllData();
     } catch (error) {
       toast({
         title: "Error",
@@ -411,10 +388,12 @@ export default function AdminDashboard() {
     const boothData = {
       name: `Help Booth ${helpBooths.length + 1}`,
       location: "New Location",
+      latitude: "29.9457",
+      longitude: "78.1642",
       contactNumber: "+91-XXXXXXXXXX",
       isActive: true,
       volunteers: [],
-      coordinates: { lat: 29.9457, lng: 78.1642 }
+      services: ["Information", "First Aid"],
     };
 
     try {
@@ -423,7 +402,7 @@ export default function AdminDashboard() {
         title: "New Booth Added",
         description: "Help booth has been successfully created.",
       });
-      fetchDashboardData();
+      loadAllData();
     } catch (error) {
       toast({
         title: "Error",
@@ -571,7 +550,7 @@ export default function AdminDashboard() {
         user.phone || 'N/A',
         user.isBlocked ? 'Blocked' : (user.isVerified ? 'Verified' : 'Pending'),
         user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A',
-        user.location || 'N/A'
+        user.currentLocation || 'N/A'
       ])
     ].map(row => row.join(',')).join('\n');
 

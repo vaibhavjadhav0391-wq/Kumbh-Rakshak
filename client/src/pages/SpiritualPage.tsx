@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Calendar as CalendarIcon, Clock, MapPin, Bell, Play, Users, Heart, Sun, Moon, Grid, List, Loader2, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { api } from "@/lib/api";
 import type { SpiritualEvent } from "@shared/schema";
 
 // Extended interface for UI-specific properties
@@ -29,6 +31,7 @@ interface LiveStream {
 }
 
 export default function SpiritualPage() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [liveStreams, setLiveStreams] = useState<LiveStream[]>([]);
@@ -151,10 +154,19 @@ export default function SpiritualPage() {
     });
   };
 
-  const setEventReminder = (event: SpiritualEventUI) => {
+  const setEventReminder = async (event: SpiritualEventUI) => {
     const newReminders = new Set(reminderEvents);
-    
-    if (reminderEvents.has(event.id)) {
+    const currentlyReminded = reminderEvents.has(event.id);
+
+    if (user) {
+      try {
+        await api.toggleEventReminder(event.id);
+      } catch (err) {
+        console.error("Failed to sync reminder with server:", err);
+      }
+    }
+
+    if (currentlyReminded) {
       newReminders.delete(event.id);
       toast({
         title: "🔕 Reminder Removed",
@@ -162,31 +174,29 @@ export default function SpiritualPage() {
       });
     } else {
       newReminders.add(event.id);
-      
-      // Calculate time until event
+
       const now = new Date();
       const eventTime = new Date(event.dateTime);
       const timeDiff = eventTime.getTime() - now.getTime();
-      
-      // Set browser notification if supported and permission granted
+
       if ('Notification' in window && Notification.permission === 'granted') {
-        const reminderTime = Math.max(timeDiff - (15 * 60 * 1000), 5000); // 15 minutes before or 5 seconds if event is soon
-        
+        const reminderTime = Math.max(timeDiff - (15 * 60 * 1000), 5000);
+
         setTimeout(() => {
           new Notification(`🕉️ ${event.name} starts in 15 minutes!`, {
             body: `Location: ${event.location}`,
-            icon: '/favicon.ico',
+            icon: '/logo.svg',
             tag: event.id
           });
         }, reminderTime);
       }
-      
+
       toast({
         title: "🔔 Reminder Set!",
         description: `You'll be notified 15 minutes before ${event.name} starts.`,
       });
     }
-    
+
     setReminderEvents(newReminders);
     localStorage.setItem('kumbh_rakshak_reminders', JSON.stringify(Array.from(newReminders)));
   };

@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Bell, X, AlertTriangle, Info, CheckCircle, MapPin, Users, Calendar } from "lucide-react";
+import { api, subscribeToWebSocket } from "@/lib/api";
 
 interface Notification {
   id: string;
@@ -25,16 +26,60 @@ export function NotificationSystem({ isOpen = false, onOpenChange, onUnreadCount
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    // Generate real-time notifications with dummy data
-    generateDummyNotifications();
-    
-    // Simulate real-time notifications
-    const interval = setInterval(() => {
-      generateRandomNotification();
-    }, 45000); // Every 45 seconds
+  const getReadIds = (): Set<string> => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("kumbh_read_notifications") || "[]"));
+    } catch {
+      return new Set();
+    }
+  };
 
-    return () => clearInterval(interval);
+  const mapAlertToNotification = (alert: any, readIds: Set<string>): Notification => {
+    const type: Notification["type"] =
+      alert.priority === "critical"
+        ? "urgent"
+        : alert.priority === "high"
+          ? "warning"
+          : alert.alertType === "route"
+            ? "success"
+            : "info";
+
+    return {
+      id: alert.id,
+      title: alert.title,
+      message: alert.message,
+      type,
+      timestamp: new Date(alert.createdAt || Date.now()),
+      isRead: readIds.has(alert.id),
+      location: alert.location || undefined,
+      actionUrl: alert.alertType === "route" || alert.alertType === "crowd" ? "/map" : undefined,
+    };
+  };
+
+  const loadNotificationsFromServer = async () => {
+    try {
+      const alerts = await api.getSafetyAlerts();
+      if (!Array.isArray(alerts)) return;
+      const readIds = getReadIds();
+      const mapped = alerts
+        .filter((a: any) => a.isActive)
+        .map((a: any) => mapAlertToNotification(a, readIds));
+      setNotifications(mapped);
+    } catch (error) {
+      console.error("Failed to load notifications:", error);
+    }
+  };
+
+  useEffect(() => {
+    loadNotificationsFromServer();
+
+    const unsubscribeWs = subscribeToWebSocket((event) => {
+      if (event.topic === "safety_alert" || event.topic === "emergency_alert") {
+        loadNotificationsFromServer();
+      }
+    });
+
+    return () => unsubscribeWs();
   }, []);
 
   useEffect(() => {
@@ -43,106 +88,19 @@ export function NotificationSystem({ isOpen = false, onOpenChange, onUnreadCount
     onUnreadCountChange?.(count);
   }, [notifications, onUnreadCountChange]);
 
-  const generateDummyNotifications = () => {
-    const dummyNotifications: Notification[] = [
-      {
-        id: "1",
-        title: "High Crowd Alert",
-        message: "Mahakal Temple experiencing very high crowd density. Expected wait time: 45 minutes.",
-        type: "warning",
-        timestamp: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
-        isRead: false,
-        location: "Mahakal Temple",
-        actionUrl: "/map"
-      },
-      {
-        id: "2", 
-        title: "Weather Update",
-        message: "Light rain expected between 6-8 PM. Carry umbrellas and use covered paths.",
-        type: "info",
-        timestamp: new Date(Date.now() - 15 * 60 * 1000), // 15 minutes ago
-        isRead: false,
-        location: "All Areas"
-      },
-      {
-        id: "3",
-        title: "Route Optimization",
-        message: "New faster route available to Mahakal Temple via Female Devotee Path (35 min).",
-        type: "success", 
-        timestamp: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
-        isRead: true,
-        location: "Navigation System"
-      },
-      {
-        id: "4",
-        title: "Live Stream Starting",
-        message: "Bhasma Aarti ceremony will begin in 10 minutes. Join the live stream now.",
-        type: "info",
-        timestamp: new Date(Date.now() - 2 * 60 * 1000), // 2 minutes ago
-        isRead: false,
-        actionUrl: "/spiritual"
-      },
-      {
-        id: "5",
-        title: "Emergency Alert",
-        message: "Medical assistance requested at Section B-12. Avoid the area temporarily.",
-        type: "urgent",
-        timestamp: new Date(Date.now() - 1 * 60 * 1000), // 1 minute ago
-        isRead: false,
-        location: "Section B-12"
-      }
-    ];
-
-    setNotifications(dummyNotifications);
-  };
-
-  const generateRandomNotification = () => {
-    const randomNotifications = [
-      {
-        title: "Crowd Update",
-        message: "Crowd levels decreasing at Main Gate. Good time to visit!",
-        type: "success" as const,
-        location: "Main Gate"
-      },
-      {
-        title: "Lost & Found Update", 
-        message: "3 new items reported found in the past hour. Check if any belong to you.",
-        type: "info" as const,
-        actionUrl: "/lost-found"
-      },
-      {
-        title: "Facility Alert",
-        message: "Toilet Block C temporarily closed for maintenance. Use Block D nearby.",
-        type: "warning" as const,
-        location: "Toilet Block C"
-      },
-      {
-        title: "Spiritual Reminder",
-        message: "Sandhya Aarti ceremony starting in 15 minutes at riverside.",
-        type: "info" as const,
-        actionUrl: "/spiritual"
-      }
-    ];
-
-    const randomNotif = randomNotifications[Math.floor(Math.random() * randomNotifications.length)];
-    
-    const newNotification: Notification = {
-      id: Date.now().toString(),
-      ...randomNotif,
-      timestamp: new Date(),
-      isRead: false
-    };
-
-    setNotifications(prev => [newNotification, ...prev.slice(0, 9)]); // Keep only latest 10
-  };
-
   const markAsRead = (id: string) => {
-    setNotifications(prev => 
+    const readIds = getReadIds();
+    readIds.add(id);
+    localStorage.setItem("kumbh_read_notifications", JSON.stringify(Array.from(readIds)));
+    setNotifications(prev =>
       prev.map(n => n.id === id ? { ...n, isRead: true } : n)
     );
   };
 
   const markAllAsRead = () => {
+    const readIds = getReadIds();
+    notifications.forEach(n => readIds.add(n.id));
+    localStorage.setItem("kumbh_read_notifications", JSON.stringify(Array.from(readIds)));
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 

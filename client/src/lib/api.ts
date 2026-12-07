@@ -1,27 +1,101 @@
 import { apiRequest, queryClient } from "./queryClient";
 
-// API utility functions for Express backend integration
+async function fetchJson<T = any>(url: string): Promise<T> {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || `${response.status}: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export const api = {
+  // Authentication
+  async getMe() {
+    const response = await fetch("/api/auth/me", { credentials: "include" });
+    if (response.status === 401) {
+      return { user: null };
+    }
+    if (!response.ok) {
+      throw new Error("Failed to check authentication session");
+    }
+    return response.json();
+  },
+
+  async login(email: string, password: string) {
+    const response = await apiRequest("POST", "/api/auth/login", { email, password });
+    return response.json();
+  },
+
+  async register(data: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    emergencyContact?: string;
+    age?: number;
+    bloodGroup?: string;
+    guardianContact?: string;
+  }) {
+    const response = await apiRequest("POST", "/api/auth/register", data);
+    return response.json();
+  },
+
+  async logout() {
+    const response = await apiRequest("POST", "/api/auth/logout");
+    return response.json();
+  },
+
+  async adminStatus() {
+    return fetchJson<{ needsSetup: boolean }>("/api/admin/status");
+  },
+
+  async adminSetup(data: { name: string; email: string; password: string; phone?: string }) {
+    const response = await apiRequest("POST", "/api/admin/setup", data);
+    return response.json();
+  },
+
+  async adminLogin(email: string, password: string) {
+    const response = await apiRequest("POST", "/api/admin/login", { email, password });
+    return response.json();
+  },
+
+  async adminVerifyOtp(otp: string) {
+    const response = await apiRequest("POST", "/api/admin/verify-otp", { otp });
+    return response.json();
+  },
+
   // Users
   async getUsers() {
-    const response = await fetch("/api/users");
-    return response.json();
+    return fetchJson("/api/users");
   },
 
   async createUser(userData: any) {
     const response = await apiRequest("POST", "/api/users", userData);
+    queryClient.invalidateQueries({ queryKey: ["/api/users"] });
     return response.json();
   },
 
   async updateUser(id: string, updates: any) {
     const response = await apiRequest("PATCH", `/api/users/${id}`, updates);
+    queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+    return response.json();
+  },
+
+  async updateMyProfile(updates: any) {
+    const response = await apiRequest("PATCH", "/api/users/me", updates);
+    return response.json();
+  },
+
+  async deleteUser(id: string) {
+    const response = await apiRequest("DELETE", `/api/users/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/users"] });
     return response.json();
   },
 
   // Safety Alerts
   async getSafetyAlerts() {
-    const response = await fetch("/api/safety-alerts");
-    return response.json();
+    return fetchJson("/api/safety-alerts");
   },
 
   async createSafetyAlert(alertData: any) {
@@ -36,10 +110,15 @@ export const api = {
     return response.json();
   },
 
+  async deleteSafetyAlert(id: string) {
+    const response = await apiRequest("DELETE", `/api/safety-alerts/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/safety-alerts"] });
+    return response.json();
+  },
+
   // Spiritual Events
   async getSpiritualEvents() {
-    const response = await fetch("/api/spiritual-events");
-    return response.json();
+    return fetchJson("/api/spiritual-events");
   },
 
   async createSpiritualEvent(eventData: any) {
@@ -54,10 +133,21 @@ export const api = {
     return response.json();
   },
 
+  async deleteSpiritualEvent(id: string) {
+    const response = await apiRequest("DELETE", `/api/spiritual-events/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/spiritual-events"] });
+    return response.json();
+  },
+
+  async toggleEventReminder(eventId: string) {
+    const response = await apiRequest("POST", `/api/spiritual-events/${eventId}/remind`);
+    queryClient.invalidateQueries({ queryKey: ["/api/spiritual-events"] });
+    return response.json();
+  },
+
   // Lost & Found
   async getLostFoundCases() {
-    const response = await fetch("/api/lost-found");
-    return response.json();
+    return fetchJson("/api/lost-found");
   },
 
   async createLostFoundCase(caseData: any) {
@@ -72,10 +162,15 @@ export const api = {
     return response.json();
   },
 
+  async deleteLostFoundCase(id: string) {
+    const response = await apiRequest("DELETE", `/api/lost-found/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/lost-found"] });
+    return response.json();
+  },
+
   // Cleanliness Reports
   async getCleanlinessReports() {
-    const response = await fetch("/api/cleanliness-reports");
-    return response.json();
+    return fetchJson("/api/cleanliness-reports");
   },
 
   async createCleanlinessReport(reportData: any) {
@@ -92,8 +187,7 @@ export const api = {
 
   // Crowd Data
   async getCrowdData() {
-    const response = await fetch("/api/crowd-data");
-    return response.json();
+    return fetchJson("/api/crowd-data");
   },
 
   async createCrowdData(crowdData: any) {
@@ -104,8 +198,7 @@ export const api = {
 
   // Help Booths
   async getHelpBooths() {
-    const response = await fetch("/api/help-booths");
-    return response.json();
+    return fetchJson("/api/help-booths");
   },
 
   async createHelpBooth(boothData: any) {
@@ -120,17 +213,43 @@ export const api = {
     return response.json();
   },
 
+  async deleteHelpBooth(id: string) {
+    const response = await apiRequest("DELETE", `/api/help-booths/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/help-booths"] });
+    return response.json();
+  },
+
+  // Admin Ops / Reports
+  async getContactSubmissions() {
+    return fetchJson("/api/contact/submissions");
+  },
+
+  async getCrowdReports() {
+    return fetchJson("/api/crowd-reports");
+  },
+
+  async getAssistanceRequests() {
+    return fetchJson("/api/assistance-requests");
+  },
+
+  async updateAssistanceRequest(id: string, updates: any) {
+    const response = await apiRequest("PATCH", `/api/assistance-requests/${id}`, updates);
+    return response.json();
+  },
+
+  async getEmergencyLogs() {
+    return fetchJson("/api/emergency/logs");
+  },
+
   // Dashboard Stats
   async getDashboardStats() {
-    const response = await fetch("/api/dashboard/stats");
-    return response.json();
+    return fetchJson("/api/dashboard/stats");
   },
 
   // Chat Messages
   async getChatMessages(userId?: string) {
-    const url = userId ? `/api/chat-messages?userId=${userId}` : "/api/chat-messages";
-    const response = await fetch(url);
-    return response.json();
+    const url = userId ? `/api/chat-messages?userId=${encodeURIComponent(userId)}` : "/api/chat-messages";
+    return fetchJson(url);
   },
 
   async createChatMessage(messageData: any) {
@@ -138,7 +257,6 @@ export const api = {
     return response.json();
   },
 
-  // Chat with AI
   async askChatbot(message: string, userId?: string) {
     const response = await apiRequest("POST", "/api/chat/ask", { message, userId });
     return response.json();
@@ -153,18 +271,18 @@ export const api = {
   async activateEvacuationRoute() {
     const response = await apiRequest("POST", "/api/emergency/activate-evacuation", {});
     return response.json();
-  }
+  },
 };
 
-// Real-time polling utility for live updates
 export function createPollingSubscription(
-  endpoint: string, 
-  callback: (data: any) => void, 
-  interval: number = 5000
+  endpoint: string,
+  callback: (data: any) => void,
+  interval: number = 5000,
 ) {
   const poll = async () => {
     try {
-      const response = await fetch(endpoint);
+      const response = await fetch(endpoint, { credentials: "include" });
+      if (!response.ok) return;
       const data = await response.json();
       callback(data);
     } catch (error) {
@@ -172,12 +290,50 @@ export function createPollingSubscription(
     }
   };
 
-  // Initial fetch
   poll();
-
-  // Set up polling
   const intervalId = setInterval(poll, interval);
-
-  // Return cleanup function
   return () => clearInterval(intervalId);
+}
+
+/**
+ * Subscribes to live server WebSocket events on `/ws` with automatic reconnect.
+ */
+export function subscribeToWebSocket(
+  onMessage: (event: { topic: string; payload?: any; timestamp?: string }) => void,
+): () => void {
+  let closed = false;
+  let socket: WebSocket | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const connect = () => {
+    if (closed || typeof window === "undefined") return;
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    socket = new WebSocket(wsUrl);
+
+    socket.onmessage = (event) => {
+      try {
+        const parsed = JSON.parse(event.data);
+        onMessage(parsed);
+      } catch {
+        // Ignore malformed frames
+      }
+    };
+
+    socket.onclose = () => {
+      if (!closed) {
+        reconnectTimer = setTimeout(connect, 3000);
+      }
+    };
+  };
+
+  connect();
+
+  return () => {
+    closed = true;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.close();
+    }
+  };
 }

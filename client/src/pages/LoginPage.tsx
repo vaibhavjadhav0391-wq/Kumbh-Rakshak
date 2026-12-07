@@ -7,7 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { createUser, loginUser } from "@/lib/firebase";
+import { api } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Logo } from "@/components/Logo";
@@ -34,6 +35,7 @@ type RegisterForm = z.infer<typeof registerSchema>;
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [, setLocation] = useLocation();
+  const { setAuthenticatedUser } = useAuth();
   const { toast } = useToast();
 
   const loginForm = useForm<LoginForm>({
@@ -61,15 +63,15 @@ export default function LoginPage() {
   const onLogin = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const userCredential = await loginUser(data.email, data.password);
-      
-      // Check if user is admin (for demo purposes, admin@kumbhrakshak.com)
-      if (data.email === "admin@kumbhrakshak.com") {
+      const result = await api.login(data.email, data.password);
+      setAuthenticatedUser(result.user);
+
+      if (result.user?.role === "admin") {
         setLocation("/admin");
       } else {
         setLocation("/dashboard");
       }
-      
+
       toast({
         title: "Login Successful",
         description: "Welcome back to Kumbh Rakshak!",
@@ -88,19 +90,20 @@ export default function LoginPage() {
   const onRegister = async (data: RegisterForm) => {
     setIsLoading(true);
     try {
-      await createUser(data.email, data.password, {
+      const result = await api.register({
         name: data.name,
+        email: data.email,
+        password: data.password,
         phone: data.phone,
         emergencyContact: data.emergencyContact,
-        role: "user",
-        isVerified: false,
-        isBlocked: false,
-        savedRoutes: [],
-        language: "en",
+        age: typeof data.age === "number" && !Number.isNaN(data.age) ? data.age : undefined,
+        bloodGroup: data.bloodGroup || undefined,
+        guardianContact: data.guardianContact || undefined,
       });
 
+      setAuthenticatedUser(result.user);
       setLocation("/dashboard");
-      
+
       toast({
         title: "Registration Successful",
         description: "Welcome to Kumbh Rakshak! Your account has been created.",
@@ -172,7 +175,6 @@ export default function LoginPage() {
                 </Button>
 
                 <div className="text-center text-sm text-muted-foreground">
-                  <div>Demo User: user@demo.com / demo123</div>
                   <a href="/admin/login" className="text-orange-600 hover:underline">
                     Admin Login (Separate Portal)
                   </a>
@@ -298,11 +300,6 @@ export default function LoginPage() {
                 <div className="text-xs text-gray-600 bg-orange-50 p-3 rounded-lg">
                   <p className="font-semibold mb-1">🆔 QR Code Generation:</p>
                   <p>After registration, you'll receive a unique QR code containing your contact information for emergency identification during the Kumbh Mela.</p>
-                </div>
-
-                <div className="text-sm text-blue-600 bg-blue-50 p-4 rounded-lg border border-blue-200">
-                  <p className="font-semibold mb-1">⚠️ Important Note:</p>
-                  <p>Please <strong>reload this website</strong> once you click the "Create Kumbh Rakshak Account" button to ensure proper registration completion.</p>
                 </div>
 
                 <Button

@@ -1,13 +1,32 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { User as FirebaseUser, onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "@/lib/firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+export interface AuthUser {
+  id: string;
+  uid: string;
+  email: string;
+  name: string;
+  phone?: string | null;
+  emergencyContact?: string | null;
+  age?: number | null;
+  bloodGroup?: string | null;
+  guardianContact?: string | null;
+  qrId?: string | null;
+  isVerified?: boolean | null;
+  isBlocked?: boolean | null;
+  role?: string | null;
+  currentLocation?: string | null;
+  savedRoutes?: string[] | null;
+  language?: string | null;
+}
 
 interface AuthContextType {
-  user: FirebaseUser | null;
-  userProfile: any | null;
+  user: AuthUser | null;
+  userProfile: AuthUser | null;
   loading: boolean;
   isAdmin: boolean;
+  refreshAuth: () => Promise<AuthUser | null>;
+  setAuthenticatedUser: (user: any | null) => void;
   logout: () => Promise<void>;
 }
 
@@ -16,8 +35,20 @@ const AuthContext = createContext<AuthContextType>({
   userProfile: null,
   loading: true,
   isAdmin: false,
+  refreshAuth: async () => null,
+  setAuthenticatedUser: () => {},
   logout: async () => {},
 });
+
+function normalizeUser(raw: any | null): AuthUser | null {
+  if (!raw) return null;
+  const id = raw.id || raw.uid;
+  return {
+    ...raw,
+    id,
+    uid: id,
+  };
+}
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -28,145 +59,56 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [userProfile, setUserProfile] = useState<any | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => {
+  const setAuthenticatedUser = useCallback((rawUser: any | null) => {
+    setUser(normalizeUser(rawUser));
+  }, []);
+
+  const refreshAuth = useCallback(async () => {
     try {
-      // Try to set up Firebase auth
-      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-        setUser(firebaseUser);
-        
-        if (firebaseUser) {
-          // Fetch user profile from Firestore
-          try {
-            const q = query(
-              collection(db, "users"),
-              where("uid", "==", firebaseUser.uid)
-            );
-            const querySnapshot = await getDocs(q);
-            
-            if (!querySnapshot.empty) {
-              const profileData = querySnapshot.docs[0].data();
-              setUserProfile(profileData);
-              setIsAdmin(profileData.role === "admin");
-            }
-          } catch (error) {
-            console.error("Error fetching user profile:", error);
-            // Fallback to localStorage for persistence
-            checkLocalStorage();
-          }
-        } else {
-          // User logged out - clear everything
-          setUser(null);
-          setUserProfile(null);
-          setIsAdmin(false);
-          checkLocalStorage();
-        }
-        
-        setLoading(false);
-      });
-
-      return unsubscribe;
+      const data = await api.getMe();
+      const normalized = normalizeUser(data?.user ?? null);
+      setUser(normalized);
+      return normalized;
     } catch (error) {
-      // If Firebase is not available, just check localStorage
-      console.log("Firebase not available, checking local storage");
-      checkLocalStorage();
-      setLoading(false);
-      
-      return () => {}; // Return empty cleanup function
+      console.error("Failed to fetch current user:", error);
+      setUser(null);
+      return null;
     }
   }, []);
 
-  const checkLocalStorage = () => {
-    // Check for regular user session
-    const mockUser = localStorage.getItem('mockUser');
-    // Check for admin session
-    const adminSession = localStorage.getItem('adminSession');
-    
-    if (adminSession) {
-      try {
-        const adminData = JSON.parse(adminSession);
-        // Check if admin session is still valid (24 hour expiry)
-        const sessionAge = Date.now() - adminData.loginTime;
-        if (sessionAge < 24 * 60 * 60 * 1000) {
-          setUser(adminData as any);
-          setUserProfile(adminData);
-          setIsAdmin(true);
-          return;
-        } else {
-          // Clear expired admin session
-          localStorage.removeItem('adminSession');
-        }
-      } catch (error) {
-        console.error("Error parsing admin session:", error);
-        localStorage.removeItem('adminSession');
-      }
-    }
-    
-    if (mockUser) {
-      try {
-        const userData = JSON.parse(mockUser);
-        setUser(userData as any);
-        setUserProfile(userData);
-        setIsAdmin(userData.role === "admin");
-      } catch (error) {
-        console.error("Error parsing mock user:", error);
-        localStorage.removeItem('mockUser');
-        setUserProfile(null);
-        setIsAdmin(false);
-      }
-    } else {
-      setUserProfile(null);
-      setIsAdmin(false);
-    }
-  };
+  useEffect(() => {
+    refreshAuth().finally(() => setLoading(false));
+  }, [refreshAuth]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
-      // Clear all localStorage data
-      localStorage.removeItem('mockUser');
-      localStorage.removeItem('adminSession');
-      
-      // Clear all database collections from localStorage
-    const dbCollections = [
-      'KumbhRakshakDB_users', 'KumbhRakshakDB_safetyAlerts', 'KumbhRakshakDB_spiritualEvents',
-      'KumbhRakshakDB_crowdData', 'KumbhRakshakDB_lostAndFound', 'KumbhRakshakDB_cleanlinessReports',
-      'KumbhRakshakDB_helpBooths', 'KumbhRakshakDB_chatMessages'
-    ];
-      
-      dbCollections.forEach(collection => {
-        localStorage.removeItem(collection);
-      });
-      
-      // Reset state immediately
-      setUser(null);
-      setUserProfile(null);
-      setIsAdmin(false);
-      setLoading(false);
-      
-      // Try to sign out from Firebase if available
-      try {
-        const { logoutUser } = await import('@/lib/firebase');
-        await logoutUser();
-      } catch (error) {
-        console.log('Firebase logout handled by firebase module');
-      }
+      await api.logout();
     } catch (error) {
-      console.error('Logout error in context:', error);
-      // Force clear everything
-      localStorage.clear();
+      console.error("Logout request failed:", error);
+    } finally {
       setUser(null);
-      setUserProfile(null);
-      setIsAdmin(false);
-      setLoading(false);
+      localStorage.removeItem("mockUser");
+      localStorage.removeItem("adminSession");
     }
-  };
+  }, []);
+
+  const isAdmin = user?.role === "admin";
 
   return (
-    <AuthContext.Provider value={{ user, userProfile, loading, isAdmin, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        userProfile: user,
+        loading,
+        isAdmin,
+        refreshAuth,
+        setAuthenticatedUser,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

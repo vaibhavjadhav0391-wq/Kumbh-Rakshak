@@ -107,12 +107,36 @@ export default function UserDashboard() {
     }
   };
 
-  const handleScanResult = (profile: UserProfile) => {
-    setScannedProfile(profile);
+  const handleScanResult = async (qrUrl: string) => {
     setShowQRScanner(false);
+    const qrId = qrUrl.split("/qr/").pop();
+    if (qrId) {
+      try {
+        const res = await fetch(`/api/qr/${encodeURIComponent(qrId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setScannedProfile({
+            uid: data.id,
+            name: data.name,
+            email: data.email || "",
+            phone: data.phone,
+            qrId: data.id,
+            emergencyContact: data.emergencyContact,
+            bloodGroup: data.bloodGroup,
+          });
+          toast({
+            title: "QR Code Scanned",
+            description: `Successfully scanned ${data.name}'s profile`,
+          });
+          return;
+        }
+      } catch {
+        // Fallback to URL toast
+      }
+    }
     toast({
       title: "QR Code Scanned",
-      description: `Successfully scanned ${profile.name}'s profile`,
+      description: `Scanned QR: ${qrUrl}`,
     });
   };
 

@@ -25,11 +25,7 @@ import GovernmentGuidelinesPage from "@/pages/GovernmentGuidelinesPage";
 import AccessibilityStatementPage from "@/pages/AccessibilityStatementPage";
 import DataProtectionPage from "@/pages/DataProtectionPage";
 import { useAuth } from "@/contexts/AuthContext";
-import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { generateDummyData } from "@/lib/firebase";
-import { startRealTimeUpdates } from "@/lib/realTimeDataManager";
-import { initializeData } from "@/lib/dataSeeder";
 
 function ProtectedRoute({ 
   children, 
@@ -71,34 +67,6 @@ function ProtectedRoute({
 function Router() {
   const { user, isAdmin, loading } = useAuth();
   const [, setLocation] = useLocation();
-  const [dummyDataGenerated, setDummyDataGenerated] = useState(false);
-
-  useEffect(() => {
-    // Initialize data more efficiently to avoid Firebase quota issues
-    const isAlreadySeeded = localStorage.getItem('smartkumbh_seeded') === 'true';
-    const isAlreadyInitialized = localStorage.getItem('smartkumbh_initialized') === 'true';
-    
-    if (!dummyDataGenerated && !loading && !isAlreadySeeded && !isAlreadyInitialized) {
-      // Mark as being initialized to prevent duplicate calls
-      localStorage.setItem('smartkumbh_initialized', 'true');
-      
-      // Only initialize the most critical data to avoid quota issues
-      initializeData().then(() => {
-        setDummyDataGenerated(true);
-        // Start real-time data updates for impressive hackathon demo
-        startRealTimeUpdates();
-      }).catch((error) => {
-        console.log("Data initialization completed with local storage fallback:", error);
-        // Even if Firebase fails, mark as initialized and use local storage
-        setDummyDataGenerated(true);
-        startRealTimeUpdates();
-      });
-    } else if (isAlreadySeeded || isAlreadyInitialized) {
-      // Data already exists, just start real-time updates
-      setDummyDataGenerated(true);
-      startRealTimeUpdates();
-    }
-  }, [loading, dummyDataGenerated]);
 
   if (loading) {
     return (
