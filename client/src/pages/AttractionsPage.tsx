@@ -63,7 +63,7 @@ export default function AttractionsPage() {
         website: "mahakaleshwar.nic.in",
         significance: "Most revered Jyotirlinga temple with unique south-facing lingam",
         bestTimeToVisit: "October to March, Early morning for Bhasma Aarti",
-        image: "https://images.unsplash.com/photo-1590736969955-71cc94901144?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/mahakaleshwar-temple.jpg"
       },
       {
         id: "ATT002", 
@@ -83,7 +83,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2551234",
         significance: "One of the 51 Shaktipeeths where Goddess Sati's elbow fell",
         bestTimeToVisit: "During Navaratri and winter months",
-        image: "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/harsiddhi-temple.jpg"
       },
       {
         id: "ATT003",
@@ -102,7 +102,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Mahakaleshwar Temple", "Shipra River", "Kaal Bhairav Temple"],
         significance: "Important pilgrimage site for holy baths in Shipra River",
         bestTimeToVisit: "Evening for aarti, winter months",
-        image: "https://images.unsplash.com/photo-1566312627554-e6ddd18bfb8a?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/ram-ghat.jpg"
       },
       {
         id: "ATT004",
@@ -122,7 +122,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2552345",
         significance: "Guardian deity of Ujjain, offered liquor as prasad",
         bestTimeToVisit: "Evening hours, winter season",
-        image: "https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/kaal-bhairav-temple.jpg"
       },
       {
         id: "ATT005",
@@ -142,7 +142,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2553456",
         significance: "Legendary education center of Lord Krishna",
         bestTimeToVisit: "Morning hours, winter season",
-        image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/sandipani-ashram.jpg"
       },
       {
         id: "ATT006",
@@ -161,7 +161,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Sandipani Ashram", "ISKCON Temple", "Bhartihari Caves"],
         significance: "Important temple for Goddess Kalika worship",
         bestTimeToVisit: "During festivals, winter months",
-        image: "https://images.unsplash.com/photo-1609220136736-443140cffec6?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/gadhkalika-temple.jpg"
       },
       {
         id: "ATT007",
@@ -181,7 +181,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2554567",
         significance: "Repository of regional history and culture",
         bestTimeToVisit: "Morning hours, winter season",
-        image: "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/triveni-museum.jpg"
       },
       {
         id: "ATT008",
@@ -200,7 +200,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Sandipani Ashram", "ISKCON Temple", "Kaal Bhairav Temple"],
         significance: "Popular recreational spot for families",
         bestTimeToVisit: "Evening hours, winter season",
-        image: "https://images.unsplash.com/photo-1574180045827-681f8a1a9622?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/park-lake.jpg"
       },
       {
         id: "ATT009",
@@ -221,7 +221,7 @@ export default function AttractionsPage() {
         website: "iskconujjain.org",
         significance: "International temple promoting Krishna consciousness",
         bestTimeToVisit: "During festivals, evening aarti",
-        image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/iskcon-temple.jpg"
       },
       {
         id: "ATT010",
@@ -240,7 +240,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Gadhkalika Temple", "Sandipani Ashram", "ISKCON Temple"],
         significance: "Temple dedicated to Mother India",
         bestTimeToVisit: "National holidays, winter season",
-        image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/bharat-mata-mandir.jpg"
       },
       {
         id: "ATT011",
@@ -260,7 +260,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2556789",
         significance: "Important Krishna temple with beautiful architecture",
         bestTimeToVisit: "During Krishna festivals, winter months",
-        image: "https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/gopal-mandir.jpg"
       },
       {
         id: "ATT012",
@@ -280,7 +280,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2557890",
         significance: "Historic astronomical observatory from 18th century",
         bestTimeToVisit: "Morning hours, winter season",
-        image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/jantar-mantar.jpg"
       },
       {
         id: "ATT013",
@@ -300,7 +300,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2558901",
         significance: "Dedicated to legendary King Vikramaditya",
         bestTimeToVisit: "Morning hours, weekdays",
-        image: "https://images.unsplash.com/photo-1570222094114-d054a817e56b?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/triveni-museum.jpg"
       },
       {
         id: "ATT014",
@@ -321,7 +321,7 @@ export default function AttractionsPage() {
         website: "kalidasaakademi.org",
         significance: "Center for Sanskrit literature and Kalidasa's works",
         bestTimeToVisit: "Morning hours, cultural events",
-        image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/jantar-mantar.jpg"
       },
       {
         id: "ATT015",
@@ -340,7 +340,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Mahakaleshwar Temple", "Harsiddhi Temple", "Ram Ghat"],
         significance: "Modern development enhancing temple experience",
         bestTimeToVisit: "Evening hours, all seasons",
-        image: "https://images.unsplash.com/photo-1589802829985-817e51171b92?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/mahakal-lok.jpg"
       },
       {
         id: "ATT016",
@@ -360,7 +360,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2560123",
         significance: "Birthplace of Mars planet according to Hindu astronomy",
         bestTimeToVisit: "Tuesday (Mangal Day), winter season",
-        image: "https://images.unsplash.com/photo-1605379399642-870262d3d051?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/mangalnath-temple.jpg"
       },
       {
         id: "ATT017",
@@ -380,7 +380,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2561234",
         significance: "Important temple for planetary remedies",
         bestTimeToVisit: "Saturday (Shani Day), evening hours",
-        image: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/shani-mandir.jpg"
       },
       {
         id: "ATT018",
@@ -400,7 +400,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2562345",
         significance: "Historic Mughal era palace",
         bestTimeToVisit: "Morning hours, winter season",
-        image: "https://images.unsplash.com/photo-1574180045827-681f8a1a9622?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/kaliyadeh-palace.jpg"
       },
       {
         id: "ATT019",
@@ -419,7 +419,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Kaliyadeh Palace", "Shipra River", "Chaubis Khamba Temple"],
         significance: "Associated with King Bhartrihari's meditation",
         bestTimeToVisit: "Morning hours, winter season",
-        image: "https://images.unsplash.com/photo-1566843972142-a7fcb70de55a?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/bhartrihari-caves.jpg"
       },
       {
         id: "ATT020",
@@ -439,7 +439,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2563456",
         significance: "Famous for its 24-pillar architecture",
         bestTimeToVisit: "During Navaratri, winter months",
-        image: "https://images.unsplash.com/photo-1575936123452-b67c3203c357?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/gadhkalika-temple.jpg"
       },
       {
         id: "ATT021",
@@ -459,7 +459,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2564567",
         significance: "Famous for large Ganesh idol",
         bestTimeToVisit: "During Ganesh Chaturthi, winter months",
-        image: "https://images.unsplash.com/photo-1591069201230-6741aceaa7b4?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/bada-ganesh.jpg"
       },
       {
         id: "ATT022",
@@ -479,7 +479,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2565678",
         significance: "Famous for removing obstacles and fulfilling wishes",
         bestTimeToVisit: "Wednesday and Sunday, during Ganesh festivals",
-        image: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/chintaman-ganesh.jpg"
       },
       {
         id: "ATT023",
@@ -500,7 +500,7 @@ export default function AttractionsPage() {
         website: "wwfwaterpark.com",
         significance: "Popular recreational destination for families",
         bestTimeToVisit: "Summer months, weekends",
-        image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/water-park.jpg"
       },
       {
         id: "ATT024",
@@ -520,7 +520,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2567890",
         significance: "Entertainment and recreation complex",
         bestTimeToVisit: "Summer season, holidays",
-        image: "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/water-park.jpg"
       },
       {
         id: "ATT025",
@@ -540,7 +540,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2568901",
         significance: "Symbol of communal harmony",
         bestTimeToVisit: "Evening hours, winter season",
-        image: "https://images.unsplash.com/photo-1628352081506-83c43123ed6d?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/kaal-bhairav-temple.jpg"
       },
       {
         id: "ATT026",
@@ -559,7 +559,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Ram Ghat", "Shipra River", "Mangalnath Temple"],
         significance: "Venue for the sacred Kumbh Mela",
         bestTimeToVisit: "During Kumbh Mela (every 12 years), cultural events",
-        image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/kumbh-mela-ground.jpg"
       },
       {
         id: "ATT027",
@@ -579,7 +579,7 @@ export default function AttractionsPage() {
         contact: "+91-734-2569012",
         significance: "Modern temple with traditional values",
         bestTimeToVisit: "Evening hours, winter season",
-        image: "https://images.unsplash.com/photo-1580551695436-7b1a2e0f94c3?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/birla-mandir.jpg"
       },
       {
         id: "ATT028",
@@ -598,7 +598,7 @@ export default function AttractionsPage() {
         nearbyAttractions: ["Mahakaleshwar Temple", "Ram Ghat", "Harsiddhi Temple"],
         significance: "Historic water body and recreation spot",
         bestTimeToVisit: "Evening hours, winter season",
-        image: "https://images.unsplash.com/photo-1439066615861-d1af74d74000?w=800&q=80&auto=format&fit=crop"
+        image: "/images/attractions/park-lake.jpg"
       }
     ];
 
@@ -734,14 +734,14 @@ export default function AttractionsPage() {
                     placeholder="Search temples, ghats, museums..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-12 py-4 text-lg border-0 focus:ring-2 focus:ring-orange-500 rounded-2xl bg-gray-50"
+                    className="pl-12 py-4 text-lg border-0 focus:ring-2 focus:ring-orange-500 rounded-2xl bg-gray-50 text-gray-900 placeholder:text-gray-500"
                     data-testid="search-attractions"
                   />
                 </div>
                 <Button
                   onClick={() => setShowMap(!showMap)}
                   variant="outline"
-                  className="px-8 py-4 text-lg font-semibold rounded-2xl border-2 border-orange-600 text-orange-600 hover:bg-orange-50 transition-all"
+                  className="px-8 py-4 text-lg font-semibold rounded-2xl border-2 border-orange-600 bg-white text-orange-600 hover:bg-orange-50 transition-all"
                   data-testid="toggle-map-view"
                 >
                   <MapPin className="h-5 w-5 mr-2" />
@@ -762,7 +762,7 @@ export default function AttractionsPage() {
                     className={`px-6 py-3 rounded-2xl font-semibold transition-all ${
                       selectedCategory === category.value
                         ? "bg-orange-600 text-white shadow-lg hover:bg-orange-700"
-                        : "border-2 border-gray-300 text-gray-700 hover:border-orange-600 hover:text-orange-600"
+                        : "bg-white border-2 border-gray-300 text-gray-800 hover:bg-orange-50 hover:border-orange-600 hover:text-orange-600"
                     }`}
                     data-testid={`filter-${category.value}`}
                   >
@@ -812,7 +812,7 @@ export default function AttractionsPage() {
                 </p>
                 <Button 
                   variant="outline" 
-                  className="mt-4 px-6 py-3 rounded-2xl border-2 border-orange-600 text-orange-600 hover:bg-orange-50 font-semibold"
+                  className="mt-4 px-6 py-3 rounded-2xl border-2 border-orange-600 bg-white text-orange-600 hover:bg-orange-50 font-semibold"
                   onClick={() => setShowMap(false)}
                 >
                   Close Map View
@@ -831,15 +831,18 @@ export default function AttractionsPage() {
                   src={attraction.image}
                   alt={attraction.name}
                   className="w-full h-64 object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src = "/images/attractions/mahakal-lok.jpg";
+                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                 <Badge className={`absolute top-4 left-4 px-3 py-1 rounded-2xl text-sm font-semibold ${getCategoryColor(attraction.category)}`}>
                   {attraction.category}
                 </Badge>
-                <div className="absolute top-4 right-4 bg-white/95 backdrop-blur rounded-2xl px-3 py-2">
+                <div className="absolute top-4 right-4 bg-white/95 backdrop-blur rounded-2xl px-3 py-2 shadow-md">
                   <div className="flex items-center space-x-2">
                     <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                    <span className="text-sm font-bold">{attraction.rating}</span>
+                    <span className="text-sm font-bold text-gray-900">{attraction.rating}</span>
                   </div>
                 </div>
                 <div className="absolute bottom-4 left-4 text-white">
@@ -895,7 +898,7 @@ export default function AttractionsPage() {
                   <h4 className="text-sm font-semibold text-gray-700 mb-3">Highlights</h4>
                   <div className="flex flex-wrap gap-2">
                     {attraction.highlights.slice(0, 3).map((highlight, index) => (
-                      <Badge key={index} variant="outline" className="px-3 py-1 text-xs font-medium rounded-2xl border-gray-300">
+                      <Badge key={index} variant="outline" className="px-3 py-1 text-xs font-medium rounded-2xl border-gray-300 text-gray-800 bg-gray-50">
                         {highlight}
                       </Badge>
                     ))}
@@ -921,7 +924,7 @@ export default function AttractionsPage() {
                     <Button
                       variant="outline"
                       onClick={() => handleViewOnMap(attraction)}
-                      className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 rounded-2xl font-semibold"
+                      className="border-2 border-blue-600 bg-white text-blue-600 hover:bg-blue-50 py-3 rounded-2xl font-semibold"
                       data-testid={`view-map-${attraction.id}`}
                     >
                       <MapPin className="h-4 w-4 mr-2" />
@@ -930,7 +933,7 @@ export default function AttractionsPage() {
                     <Button
                       variant="outline"
                       onClick={() => handleGetDirections(attraction)}
-                      className="border-2 border-green-600 text-green-600 hover:bg-green-50 py-3 rounded-2xl font-semibold"
+                      className="border-2 border-green-600 bg-white text-green-600 hover:bg-green-50 py-3 rounded-2xl font-semibold"
                       data-testid={`get-directions-${attraction.id}`}
                     >
                       <Navigation className="h-4 w-4 mr-2" />
@@ -1012,11 +1015,14 @@ export default function AttractionsPage() {
                     src={detailAttraction.image}
                     alt={detailAttraction.name}
                     className="w-full h-64 object-cover rounded-lg"
+                    onError={(e) => {
+                      e.currentTarget.src = "/images/attractions/mahakal-lok.jpg";
+                    }}
                   />
-                  <div className="absolute top-4 right-4 bg-white/90 backdrop-blur rounded-full p-2">
+                  <div className="absolute top-4 right-4 bg-white/95 backdrop-blur rounded-full px-3 py-2 shadow-md">
                     <div className="flex items-center space-x-2">
                       <Star className="h-5 w-5 text-yellow-500 fill-current" />
-                      <span className="font-bold">{detailAttraction.rating}</span>
+                      <span className="font-bold text-gray-900">{detailAttraction.rating}</span>
                       <span className="text-sm text-gray-600">({detailAttraction.reviews} reviews)</span>
                     </div>
                   </div>
@@ -1089,7 +1095,7 @@ export default function AttractionsPage() {
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                     {detailAttraction.highlights.map((highlight, index) => (
-                      <Badge key={index} variant="outline" className="py-2 px-3 text-center">
+                      <Badge key={index} variant="outline" className="py-2 px-3 text-center justify-center border-gray-300 text-gray-800 bg-gray-50">
                         {highlight}
                       </Badge>
                     ))}
@@ -1105,7 +1111,7 @@ export default function AttractionsPage() {
                     <span>Location & Address</span>
                   </h3>
                   <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="font-medium">{detailAttraction.location.address}</p>
+                    <p className="font-medium text-gray-900">{detailAttraction.location.address}</p>
                     <p className="text-sm text-gray-600 mt-1">
                       Coordinates: {detailAttraction.location.coordinates.join(", ")}
                     </p>
@@ -1117,7 +1123,7 @@ export default function AttractionsPage() {
                       <h4 className="font-semibold mb-2">Nearby Attractions</h4>
                       <div className="flex flex-wrap gap-2">
                         {detailAttraction.nearbyAttractions.map((nearby, index) => (
-                          <Badge key={index} variant="secondary" className="text-xs">
+                          <Badge key={index} variant="secondary" className="text-xs bg-orange-50 text-orange-800">
                             {nearby}
                           </Badge>
                         ))}
@@ -1169,7 +1175,7 @@ export default function AttractionsPage() {
                       setShowDetailModal(false);
                     }}
                     variant="outline"
-                    className="flex items-center space-x-2"
+                    className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                   >
                     <MapPin className="h-4 w-4" />
                     <span>View on Map</span>
@@ -1185,7 +1191,7 @@ export default function AttractionsPage() {
                     <Button
                       onClick={() => window.open(`tel:${detailAttraction.contact}`, '_self')}
                       variant="outline"
-                      className="flex items-center space-x-2"
+                      className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                     >
                       <Phone className="h-4 w-4" />
                       <span>Call</span>
@@ -1195,7 +1201,7 @@ export default function AttractionsPage() {
                     <Button
                       onClick={() => window.open(`https://${detailAttraction.website}`, '_blank')}
                       variant="outline"
-                      className="flex items-center space-x-2"
+                      className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                     >
                       <Globe className="h-4 w-4" />
                       <span>Visit Website</span>

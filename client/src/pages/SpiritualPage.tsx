@@ -107,7 +107,7 @@ export default function SpiritualPage() {
         isLive: true,
         viewers: 45000,
         location: "Main Sanctum",
-        thumbnail: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=450",
+        thumbnail: "/images/attractions/mahakaleshwar-temple.jpg",
         streamUrl: "_RoV-sueMWs"
       },
       {
@@ -116,7 +116,7 @@ export default function SpiritualPage() {
         isLive: true,
         viewers: 12000,
         location: "Shipra River",
-        thumbnail: "https://images.unsplash.com/photo-1544913580-877b069acc7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=450",
+        thumbnail: "/images/attractions/ram-ghat.jpg",
         streamUrl: "y90qP3MTG3c"
       }
     ]);
