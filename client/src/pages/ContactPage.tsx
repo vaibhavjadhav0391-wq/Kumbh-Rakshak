@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Layout } from "@/components/Layout";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Phone, Mail, MapPin, Clock, Shield, Heart, Home, AlertTriangle, Send, CheckCircle } from "lucide-react";
+import { Phone, MapPin, Clock, Shield, Heart, Home, AlertTriangle, Send } from "lucide-react";
 import emailjs from '@emailjs/browser';
 import { toast } from "@/hooks/use-toast";
 
@@ -626,118 +626,6 @@ Submitted: ${new Date().toLocaleString()}`,
                   </Card>
                 ))}
               </div>
-
-              {/* SMS Support */}
-              <Card className="mt-12 bg-blue-50 border-2 border-blue-200 rounded-3xl shadow-xl">
-                <CardHeader className="p-8">
-                  <CardTitle className="text-2xl text-blue-800 flex items-center">
-                    <div className="bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mr-4">
-                      <Mail className="h-6 w-6 text-blue-600" />
-                    </div>
-                    SMS Support (Offline)
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-8 pt-0">
-                  <p className="text-lg text-blue-700 mb-6 leading-relaxed">
-                    No internet connection? Send an SMS for immediate assistance:
-                  </p>
-                  <div className="space-y-4 mb-8">
-                    <div className="bg-white p-4 rounded-2xl shadow-lg">
-                      <div className="text-lg font-bold text-gray-800">SMS "HELP" to <span className="text-orange-600">12345</span></div>
-                    </div>
-                    <div className="bg-white p-4 rounded-2xl shadow-lg">
-                      <div className="text-lg font-bold text-gray-800">Or dial <span className="text-orange-600">*123#</span></div>
-                    </div>
-                  </div>
-                  <Button 
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-semibold rounded-2xl shadow-lg"
-                    onClick={() => {
-                      if (typeof window !== 'undefined') {
-                        window.location.href = 'sms:12345?body=HELP';
-                        toast({
-                          title: "Opening SMS App",
-                          description: "SMS app should open with pre-filled message. Send to get instant help!",
-                        });
-                      }
-                    }}
-                    data-testid="sms-help"
-                  >
-                    <Mail className="h-6 w-6 mr-3" />
-                    Send SMS Help Request
-                  </Button>
-                  <p className="text-base text-blue-600 mt-6 text-center leading-relaxed">
-                    Available in Hindi, English, and regional languages
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Quick Actions */}
-              <Card className="mt-6 bg-green-50 border-green-200">
-                <CardHeader>
-                  <CardTitle className="text-lg text-green-800">Quick Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Button 
-                    className="w-full bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => {
-                      if ('geolocation' in navigator) {
-                        navigator.geolocation.getCurrentPosition(
-                          (position) => {
-                            const { latitude, longitude } = position.coords;
-                            toast({
-                              title: "Location Shared Successfully! 📍",
-                              description: `Your location (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) has been noted for emergency response.`,
-                            });
-                            // You could send this to your backend/emergency services here
-                          },
-                          () => {
-                            toast({
-                              title: "Location Access Denied",
-                              description: "Please enable location services or share your location manually with emergency responders.",
-                              variant: "destructive",
-                            });
-                          }
-                        );
-                      } else {
-                        toast({
-                          title: "Location Not Supported",
-                          description: "Your device doesn't support location services. Please share your location manually.",
-                          variant: "destructive",
-                        });
-                      }
-                    }}
-                    data-testid="share-location"
-                  >
-                    <MapPin className="h-4 w-4 mr-2" />
-                    Share My Location for Emergency
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full border-blue-200 text-blue-700 hover:bg-blue-50"
-                    onClick={() => {
-                      // Generate a simple emergency contact card
-                      const emergencyInfo = `🚨 EMERGENCY CONTACT INFO 🚨\n\nName: [Your Name]\nPhone: [Your Phone]\nLocation: Near ${Math.random() > 0.5 ? 'Mahakal Temple' : 'Shipra Ghat'}\nTime: ${new Date().toLocaleString()}\n\nEmergency Numbers:\nPolice: 100\nMedical: 108\nKumbh Control: 1950`;
-                      
-                      navigator.clipboard.writeText(emergencyInfo).then(() => {
-                        toast({
-                          title: "Emergency Info Copied! 📋",
-                          description: "Emergency contact template copied to clipboard. You can share this via SMS or any messaging app.",
-                        });
-                      }).catch(() => {
-                        toast({
-                          title: "Emergency Contact Info",
-                          description: "Please save these numbers: Police-100, Medical-108, Kumbh Control-1950",
-                        });
-                      });
-                    }}
-                    data-testid="copy-emergency-info"
-                  >
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Copy Emergency Contact Info
-                  </Button>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </div>
