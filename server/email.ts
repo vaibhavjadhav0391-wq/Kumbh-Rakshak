@@ -7,6 +7,12 @@ interface EmailPayload {
   html: string;
 }
 
+export interface EmailResult {
+  sent: boolean;
+  provider?: string;
+  error?: string;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -18,7 +24,8 @@ function escapeHtml(value: string): string {
 
 function getSmtpConfig() {
   const user = process.env.SMTP_USER?.trim() || "";
-  const pass = process.env.SMTP_PASS?.trim() || "";
+  const rawPass = process.env.SMTP_PASS?.trim() || "";
+  const pass = user.toLowerCase().endsWith("@gmail.com") ? rawPass.replace(/\s+/g, "") : rawPass;
   const host =
     process.env.SMTP_HOST?.trim() ||
     (user.toLowerCase().endsWith("@gmail.com") ? "smtp.gmail.com" : "");
@@ -30,14 +37,19 @@ function getSmtpConfig() {
 }
 
 /**
- * Sends a transactional email via Brevo HTTPS API (BREVO_API_KEY),
- * Resend HTTPS API (RESEND_API_KEY), or SMTP via Nodemailer (SMTP_USER & SMTP_PASS).
- * Note: Render Free tier blocks outbound SMTP ports 25/465/587, so HTTPS APIs
- * like Brevo or Resend are recommended on Render Free web services.
+ * Sends a transactional email via:
+ * 1. Brevo HTTPS API (BREVO_API_KEY)
+ * 2. Resend HTTPS API (RESEND_API_KEY)
+ * 3. Google Apps Script Web App (GMAIL_SCRIPT_URL) - free Gmail over HTTPS
+ * 4. SMTP via Nodemailer (SMTP_USER & SMTP_PASS) - works locally and on paid hosts
+ *
+ * Note: Render Free web services block outbound SMTP ports 25/465/587, so use
+ * BREVO_API_KEY or GMAIL_SCRIPT_URL (HTTPS port 443) for Render Free deployments.
  */
-export async function sendTransactionalEmail(payload: EmailPayload): Promise<boolean> {
+export async function sendTransactionalEmail(payload: EmailPayload): Promise<EmailResult> {
   const brevoKey = process.env.BREVO_API_KEY?.trim();
   const resendKey = process.env.RESEND_API_KEY?.trim();
+  const gmailScriptUrl = process.env.GMAIL_SCRIPT_URL?.trim();
   const { host, port, secure, user, pass, from } = getSmtpConfig();
 
   if (brevoKey) {
@@ -61,12 +73,12 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
       if (!response.ok) {
         const body = await response.text();
         console.error("Brevo email delivery failed:", response.status, body);
-        return false;
+        return { sent: false, provider: "brevo", error: `Brevo error (${response.status})` };
       }
-      return true;
-    } catch (error) {
+      return { sent: true, provider: "brevo" };
+    } catch (error: any) {
       console.error("Brevo email request error:", error);
-      return false;
+      return { sent: false, provider: "brevo", error: error?.message || "Brevo request failed" };
     }
   }
 
@@ -89,18 +101,42 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
       if (!response.ok) {
         const body = await response.text();
         console.error("Resend email delivery failed:", response.status, body);
-        return false;
+        return { sent: false, provider: "resend", error: `Resend error (${response.status})` };
       }
-      return true;
-    } catch (error) {
+      return { sent: true, provider: "resend" };
+    } catch (error: any) {
       console.error("Resend email request error:", error);
-      return false;
+      return { sent: false, provider: "resend", error: error?.message || "Resend request failed" };
+    }
+  }
+
+  if (gmailScriptUrl) {
+    try {
+      const response = await fetch(gmailScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: payload.to,
+          subject: payload.subject,
+          text: payload.text,
+          html: payload.html,
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.text();
+        console.error("Gmail script email delivery failed:", response.status, body);
+        return { sent: false, provider: "gmail-script", error: `Apps Script error (${response.status})` };
+      }
+      return { sent: true, provider: "gmail-script" };
+    } catch (error: any) {
+      console.error("Gmail script request error:", error);
+      return { sent: false, provider: "gmail-script", error: error?.message || "Apps Script request failed" };
     }
   }
 
   if (!host || !user || !pass) {
-    console.warn("Email not sent (SMTP_USER / SMTP_PASS or RESEND_API_KEY not configured).");
-    return false;
+    console.warn("Email not sent (no SMTP_USER/SMTP_PASS, BREVO_API_KEY, RESEND_API_KEY, or GMAIL_SCRIPT_URL configured).");
+    return { sent: false, error: "Email service not configured on server" };
   }
 
   try {
@@ -120,10 +156,13 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<boo
       text: payload.text,
       html: payload.html,
     });
-    return true;
-  } catch (error) {
+    return { sent: true, provider: "smtp" };
+  } catch (error: any) {
     console.error("SMTP email delivery failed:", error);
-    return false;
+    const msg = error?.code === "ETIMEDOUT" || error?.code === "ECONNREFUSED"
+      ? "SMTP port blocked on Render Free tier (use BREVO_API_KEY or GMAIL_SCRIPT_URL over HTTPS)"
+      : error?.message || "SMTP delivery failed";
+    return { sent: false, provider: "smtp", error: msg };
   }
 }
 
@@ -134,7 +173,7 @@ export async function sendWelcomeEmail(params: {
   to: string;
   name: string;
   qrId?: string | null;
-}): Promise<boolean> {
+}): Promise<EmailResult> {
   const safeName = escapeHtml(params.name);
   const safeEmail = escapeHtml(params.to);
   const safeQr = params.qrId ? escapeHtml(params.qrId) : "Pending";
@@ -183,7 +222,7 @@ export async function sendAdminOtpEmail(params: {
   to: string;
   name: string;
   otp: string;
-}): Promise<boolean> {
+}): Promise<EmailResult> {
   const safeName = escapeHtml(params.name);
   const safeOtp = escapeHtml(params.otp);
 

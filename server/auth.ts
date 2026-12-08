@@ -162,13 +162,13 @@ export function registerAuthRoutes(app: Express): void {
 
       req.session.userId = user.id;
 
-      const welcomeEmailSent = await sendWelcomeEmail({
+      const welcomeResult = await sendWelcomeEmail({
         to: user.email,
         name: user.name,
         qrId: user.qrId,
       });
 
-      res.status(201).json({ user: sanitizeUser(user), welcomeEmailSent });
+      res.status(201).json({ user: sanitizeUser(user), welcomeEmailSent: welcomeResult.sent });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: error.errors[0]?.message || "Invalid registration data", errors: error.errors });
@@ -296,24 +296,25 @@ export function registerAuthRoutes(app: Express): void {
       req.session.pendingAdminOtp = otp;
       req.session.pendingAdminOtpExpiresAt = Date.now() + 5 * 60 * 1000;
 
-      const emailSent = await sendAdminOtpEmail({
+      const emailResult = await sendAdminOtpEmail({
         to: user.email,
         name: user.name,
         otp,
       });
 
-      const showFallbackOtp = !emailSent && process.env.HIDE_DEMO_OTP !== "true";
-      if (!emailSent) {
-        console.log(`🔐 Admin 2FA fallback OTP for ${user.email}: ${otp}`);
+      const showFallbackOtp = !emailResult.sent && process.env.HIDE_DEMO_OTP !== "true";
+      if (!emailResult.sent) {
+        console.log(`🔐 Admin 2FA fallback OTP for ${user.email}: ${otp} (${emailResult.error || "email failed"})`);
       }
 
       res.json({
         otpRequired: true,
-        emailSent,
+        emailSent: emailResult.sent,
+        emailError: emailResult.error,
         email: user.email,
-        message: emailSent
+        message: emailResult.sent
           ? `2FA OTP sent to your admin email (${user.email}).`
-          : "OTP generated (email delivery not configured; temporary fallback OTP shown).",
+          : emailResult.error || "OTP generated (email delivery unavailable; temporary fallback OTP shown).",
         demoOtp: showFallbackOtp ? otp : undefined,
       });
     } catch (error) {

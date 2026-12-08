@@ -95,7 +95,7 @@ export default function AdminLoginPage() {
         description: result.emailSent
           ? `Please check ${result.email || "your admin email"} for the 6-digit OTP.`
           : result.demoOtp
-            ? `Email not configured — temporary OTP: ${result.demoOtp}`
+            ? `${result.emailError || "Email unavailable"} — temporary OTP: ${result.demoOtp}`
             : "Enter the 6-digit OTP to complete 2FA login.",
         duration: 10000,
       });
@@ -295,7 +295,7 @@ export default function AdminLoginPage() {
                   type="button"
                   variant="outline"
                   onClick={resetLogin}
-                  className="flex-1"
+                  className="flex-1 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                   disabled={isLoading}
                 >
                   Back
