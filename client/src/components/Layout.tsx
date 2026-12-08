@@ -31,10 +31,6 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
     }
   };
 
-  const isPublicPage = !user;
-  const isUserDashboard = user && !isAdmin;
-  const isAdminDashboard = user && isAdmin;
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -141,65 +137,67 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
         </div>
       </main>
 
-      {/* Footer for public pages */}
-      {isPublicPage && (
-        <footer className="bg-gray-900 text-white py-16">
-          <div className="container mx-auto px-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-              <div>
-                <h3 className="font-bold text-xl mb-6 text-orange-400">Emergency Helplines</h3>
-                <div className="space-y-4 text-sm">
-                  <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
-                    <span className="text-xl">📞</span>
-                    <span>Police: 100</span>
-                  </div>
-                  <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
-                    <span className="text-xl">🚒</span>
-                    <span>Fire: 101</span>
-                  </div>
-                  <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
-                    <span className="text-xl">🚑</span>
-                    <span>Health: 108</span>
-                  </div>
-                  <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
-                    <span className="text-xl">📱</span>
-                    <span>Kumbh Rakshak Help: 1800-KUMBH</span>
-                  </div>
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-16">
+        <div className="container mx-auto px-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div>
+              <h3 className="font-bold text-xl mb-6 text-orange-400">Emergency Helplines</h3>
+              <div className="space-y-4 text-sm">
+                <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
+                  <span className="text-xl">📞</span>
+                  <span>Police: 100</span>
                 </div>
-              </div>
-
-              <div>
-                <h3 className="font-bold text-xl mb-6 text-orange-400">Policies & Information</h3>
-                <div className="space-y-3 text-sm">
-                  <Link href="/privacy-policy" className="block hover:text-orange-300 transition-colors">Privacy Policy</Link>
-                  <Link href="/terms-of-service" className="block hover:text-orange-300 transition-colors">Terms of Service</Link>
-                  <Link href="/government-guidelines" className="block hover:text-orange-300 transition-colors">Government Guidelines</Link>
-                  <Link href="/accessibility-statement" className="block hover:text-orange-300 transition-colors">Accessibility Statement</Link>
-                  <Link href="/data-protection" className="block hover:text-orange-300 transition-colors">Data Protection</Link>
+                <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
+                  <span className="text-xl">🚒</span>
+                  <span>Fire: 101</span>
                 </div>
-              </div>
-
-              <div>
-                <h3 className="font-bold text-xl mb-6 text-orange-400">Digital India Initiative</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-gray-800 p-4 rounded-lg text-center hover:bg-gray-700 transition-colors">
-                    <div className="text-orange-400 text-3xl mb-2">🏆</div>
-                    <div className="text-sm font-medium">Certified</div>
-                  </div>
-                  <div className="bg-gray-800 p-4 rounded-lg text-center hover:bg-gray-700 transition-colors">
-                    <div className="text-green-400 text-3xl mb-2">🔒</div>
-                    <div className="text-sm font-medium">Secure</div>
-                  </div>
+                <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
+                  <span className="text-xl">🚑</span>
+                  <span>Health: 108</span>
+                </div>
+                <div className="flex items-center space-x-3 hover:text-orange-300 transition-colors">
+                  <span className="text-xl">📱</span>
+                  <span>Kumbh Rakshak Help: 1800-KUMBH</span>
                 </div>
               </div>
             </div>
 
-            <div className="border-t border-gray-700 mt-12 pt-8 text-center text-sm text-gray-400">
-              <p>&copy; 2024 Kumbh Rakshak. A Digital India Initiative. All rights reserved.</p>
+            <div>
+              <h3 className="font-bold text-xl mb-6 text-orange-400">Policies & Information</h3>
+              <div className="space-y-3 text-sm">
+                <Link href="/privacy-policy" className="block hover:text-orange-300 transition-colors">Privacy Policy</Link>
+                <Link href="/terms-of-service" className="block hover:text-orange-300 transition-colors">Terms of Service</Link>
+                <Link href="/government-guidelines" className="block hover:text-orange-300 transition-colors">Government Guidelines</Link>
+                <Link href="/accessibility-statement" className="block hover:text-orange-300 transition-colors">Accessibility Statement</Link>
+                <Link href="/data-protection" className="block hover:text-orange-300 transition-colors">Data Protection</Link>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-bold text-xl mb-6 text-orange-400">Team Members</h3>
+              <div className="space-y-3 text-sm">
+                <div className="bg-gray-800 px-4 py-2.5 rounded-lg font-medium hover:bg-gray-700 transition-colors">
+                  HOLKAR SNEHA CHANDRASHEKHAR
+                </div>
+                <div className="bg-gray-800 px-4 py-2.5 rounded-lg font-medium hover:bg-gray-700 transition-colors">
+                  CHAVAN MADHURI NILESH
+                </div>
+                <div className="bg-gray-800 px-4 py-2.5 rounded-lg font-medium hover:bg-gray-700 transition-colors">
+                  GEND DIYA SHARAD
+                </div>
+                <div className="bg-gray-800 px-4 py-2.5 rounded-lg font-medium hover:bg-gray-700 transition-colors">
+                  SONAWANE MOKSHADA JITENDRA
+                </div>
+              </div>
             </div>
           </div>
-        </footer>
-      )}
+
+          <div className="border-t border-gray-700 mt-12 pt-8 text-center text-sm text-gray-400">
+            <p>&copy; 2024 Kumbh Rakshak. A Digital India Initiative. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
 
       {/* Notification System - Controlled by header bell */}
       {user && (
