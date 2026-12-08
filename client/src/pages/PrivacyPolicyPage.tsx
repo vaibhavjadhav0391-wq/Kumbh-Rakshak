@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <div className="flex items-center justify-center space-x-4 bg-white/10 backdrop-blur-lg rounded-full px-8 py-4">
             <Shield className="h-6 w-6" />
-            <span className="text-lg font-semibold">Last Updated: December 25, 2024</span>
+            <span className="text-lg font-semibold">Last Updated: December 8, 2026</span>
           </div>
         </div>
       </section>
@@ -332,7 +332,7 @@ export default function PrivacyPolicyPage() {
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                   <div className="bg-white p-4 rounded-2xl shadow-lg">
                     <p className="font-semibold text-gray-800">Email</p>
-                    <p className="text-orange-600">privacy@kumbhrakshak.gov.in</p>
+                    <p className="text-orange-600">kumbhrakshak@gmail.com</p>
                   </div>
                   <div className="bg-white p-4 rounded-2xl shadow-lg">
                     <p className="font-semibold text-gray-800">Phone</p>
