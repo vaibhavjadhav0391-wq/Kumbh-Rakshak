@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
 
 export interface AuthUser {
   id: string;
@@ -90,6 +91,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error("Logout request failed:", error);
     } finally {
       setUser(null);
+      queryClient.clear();
       localStorage.removeItem("mockUser");
       localStorage.removeItem("adminSession");
     }

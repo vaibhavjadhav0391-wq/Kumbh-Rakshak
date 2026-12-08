@@ -200,7 +200,11 @@ export function registerAuthRoutes(app: Express): void {
         console.error("Logout error:", err);
         return res.status(500).json({ message: "Failed to logout" });
       }
-      res.clearCookie("connect.sid");
+      res.clearCookie("connect.sid", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+      });
       res.json({ success: true });
     });
   });

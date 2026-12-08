@@ -64,7 +64,7 @@ interface CleanlinessReport {
 }
 
 export default function AdminDashboard() {
-  const { userProfile } = useAuth();
+  const { userProfile, logout } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [activePanel, setActivePanel] = useState("users");
@@ -584,9 +584,8 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminSession');
-    localStorage.removeItem('mockUser');
+  const handleLogout = async () => {
+    await logout();
     setLocation('/admin/login');
     toast({
       title: "Logged Out", 

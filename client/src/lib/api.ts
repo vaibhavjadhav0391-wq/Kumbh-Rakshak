@@ -12,7 +12,7 @@ async function fetchJson<T = any>(url: string): Promise<T> {
 export const api = {
   // Authentication
   async getMe() {
-    const response = await fetch("/api/auth/me", { credentials: "include" });
+    const response = await fetch("/api/auth/me", { credentials: "include", cache: "no-store" });
     if (response.status === 401) {
       return { user: null };
     }
