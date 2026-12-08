@@ -48,6 +48,7 @@ interface LostFoundCase {
   lastSeenLocation?: string;
   status: string;
   isApproved: boolean;
+  assignedOfficer?: string;
   createdAt: any;
 }
 
@@ -709,140 +710,180 @@ export default function AdminDashboard() {
     </div>
   );
 
-  const renderLostFoundManagement = () => (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Lost & Found Management</h2>
+  const renderLostFoundManagement = () => {
+    const missingCases = lostFoundCases.filter((c) => c.type.includes("missing"));
+    const foundCases = lostFoundCases.filter((c) => c.type.includes("found"));
 
-      <div className="mb-4 flex space-x-2">
-        <Input 
-          placeholder="Search cases..."
-          className="w-64"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          data-testid="search-cases-input"
-        />
-        <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Filter type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="missing_person">Missing Person</SelectItem>
-            <SelectItem value="missing_item">Missing Item</SelectItem>
-            <SelectItem value="found_person">Found Person</SelectItem>
-            <SelectItem value="found_item">Found Item</SelectItem>
-          </SelectContent>
-        </Select>
+    const filterCase = (c: LostFoundCase) => {
+      const matchesType = filterType === "all" || c.type === filterType;
+      const query = searchTerm.trim().toLowerCase();
+      if (!query) return matchesType;
+      const matchesSearch =
+        (c.description || "").toLowerCase().includes(query) ||
+        (c.reportedBy || "").toLowerCase().includes(query) ||
+        (c.lastSeenLocation || "").toLowerCase().includes(query);
+      return matchesType && matchesSearch;
+    };
+
+    const filteredMissing = missingCases.filter(filterCase);
+    const filteredFound = foundCases.filter(filterCase);
+
+    return (
+      <div className="space-y-6">
+        <h2 className="text-2xl font-bold">Lost & Found Management</h2>
+
+        <div className="mb-4 flex space-x-2">
+          <Input
+            placeholder="Search cases..."
+            className="w-64"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            data-testid="search-cases-input"
+          />
+          <Select value={filterType} onValueChange={setFilterType}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Filter type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="missing_person">Missing Person</SelectItem>
+              <SelectItem value="missing_item">Missing Item</SelectItem>
+              <SelectItem value="found_person">Found Person</SelectItem>
+              <SelectItem value="found_item">Found Item</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-destructive">Missing Persons & Items ({missingCases.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {filteredMissing.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No missing person or item reports match your filter.</p>
+                ) : (
+                  filteredMissing.map((case_) => (
+                    <div key={case_.id} className="p-4 border border-border rounded space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          {case_.type === "missing_person" ? "Missing Person" : "Missing Item"}
+                        </Badge>
+                        <Badge
+                          className={`text-xs ${
+                            case_.status === "resolved" || case_.status === "found"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-red-100 text-red-800"
+                          }`}
+                        >
+                          {case_.status || "active"}
+                        </Badge>
+                      </div>
+                      <div className="font-medium whitespace-pre-line" data-testid={`missing-person-${case_.id}`}>
+                        {case_.description}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Last seen: {case_.lastSeenLocation || "Not specified"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Reported by: {case_.reportedBy || "Anonymous"} - {case_.contactPhone}
+                      </div>
+                      {case_.assignedOfficer && (
+                        <div className="text-xs text-orange-500">
+                          Assigned: {case_.assignedOfficer}
+                        </div>
+                      )}
+                      <div className="flex space-x-2 pt-2">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 text-white"
+                          onClick={() => handleLostFoundAction(case_.id, "resolve")}
+                          data-testid={`resolve-case-${case_.id}`}
+                        >
+                          Found
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleLostFoundAction(case_.id, "approve")}
+                          data-testid={`broadcast-case-${case_.id}`}
+                        >
+                          Broadcast
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive"
+                          onClick={() => handleLostFoundAction(case_.id, "forward")}
+                          data-testid={`forward-police-${case_.id}`}
+                        >
+                          Police
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-green-600">Found Persons & Items ({foundCases.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {filteredFound.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No found reports match your filter.</p>
+                ) : (
+                  filteredFound.map((case_) => (
+                    <div key={case_.id} className="p-4 border border-border rounded space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          {case_.type === "found_person" ? "Found Person" : "Found Item"}
+                        </Badge>
+                        <Badge className="text-xs bg-green-100 text-green-800">
+                          {case_.status || "active"}
+                        </Badge>
+                      </div>
+                      <div className="font-medium whitespace-pre-line" data-testid={`found-item-${case_.id}`}>
+                        {case_.description}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Found at: {case_.lastSeenLocation || "Not specified"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Submitted by: {case_.reportedBy || "Anonymous"}
+                      </div>
+                      <div className="flex space-x-2 pt-2">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 text-white"
+                          onClick={() => handleLostFoundAction(case_.id, "approve")}
+                          data-testid={`approve-found-${case_.id}`}
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleContactOwner(case_.id)}
+                          data-testid={`contact-owner-${case_.id}`}
+                        >
+                          Contact Owner
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-destructive">Missing Persons ({lostFoundCases.filter(c => c.type.includes("missing_person")).length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {lostFoundCases
-                .filter(c => {
-                  const matchesType = filterType === "all" || c.type === filterType;
-                  const matchesSearch = c.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                      c.reportedBy.toLowerCase().includes(searchTerm.toLowerCase());
-                  return c.type.includes("missing_person") && matchesType && matchesSearch;
-                })
-                .map((case_) => (
-                  <div key={case_.id} className="p-4 border border-border rounded">
-                    <div className="font-medium" data-testid={`missing-person-${case_.id}`}>
-                      {case_.description}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      Last seen: {case_.lastSeenLocation}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Reported by: {case_.reportedBy} - {case_.contactPhone}
-                    </div>
-                    <div className="flex space-x-2 mt-3">
-                      <Button
-                        size="sm"
-                        className="bg-green-600 text-white"
-                        onClick={() => handleLostFoundAction(case_.id, "resolve")}
-                        data-testid={`resolve-case-${case_.id}`}
-                      >
-                        Found
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleLostFoundAction(case_.id, "approve")}
-                        data-testid={`broadcast-case-${case_.id}`}
-                      >
-                        Broadcast
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="text-destructive"
-                        onClick={() => handleLostFoundAction(case_.id, "forward")}
-                        data-testid={`forward-police-${case_.id}`}
-                      >
-                        Police
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-green-600">Found Items ({lostFoundCases.filter(c => c.type.includes("found")).length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {lostFoundCases
-                .filter(c => {
-                  const matchesType = filterType === "all" || c.type === filterType;
-                  const matchesSearch = c.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                                      c.reportedBy.toLowerCase().includes(searchTerm.toLowerCase());
-                  return c.type.includes("found") && matchesType && matchesSearch;
-                })
-                .map((case_) => (
-                  <div key={case_.id} className="p-4 border border-border rounded">
-                    <div className="font-medium" data-testid={`found-item-${case_.id}`}>
-                      {case_.description}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      Found at: {case_.lastSeenLocation}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Submitted by: {case_.reportedBy}
-                    </div>
-                    <div className="flex space-x-2 mt-3">
-                      <Button
-                        size="sm"
-                        className="bg-green-600 text-white"
-                        onClick={() => handleLostFoundAction(case_.id, "approve")}
-                        data-testid={`approve-found-${case_.id}`}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleContactOwner(case_.id)}
-                        data-testid={`contact-owner-${case_.id}`}
-                      >
-                        Contact Owner
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderCrowdHeatmap = () => (
     <div className="space-y-6">

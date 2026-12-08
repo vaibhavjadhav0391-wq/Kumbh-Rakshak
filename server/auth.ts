@@ -8,6 +8,7 @@ import type { User } from "@shared/schema";
 import { pool } from "./db";
 import { hashPassword, sanitizeUser, verifyPassword } from "./password";
 import { storage } from "./storage";
+import { sendAdminOtpEmail, sendWelcomeEmail } from "./email";
 
 declare module "express-session" {
   interface SessionData {
@@ -160,7 +161,14 @@ export function registerAuthRoutes(app: Express): void {
       });
 
       req.session.userId = user.id;
-      res.status(201).json({ user: sanitizeUser(user) });
+
+      const welcomeEmailSent = await sendWelcomeEmail({
+        to: user.email,
+        name: user.name,
+        qrId: user.qrId,
+      });
+
+      res.status(201).json({ user: sanitizeUser(user), welcomeEmailSent });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: error.errors[0]?.message || "Invalid registration data", errors: error.errors });
@@ -288,13 +296,25 @@ export function registerAuthRoutes(app: Express): void {
       req.session.pendingAdminOtp = otp;
       req.session.pendingAdminOtpExpiresAt = Date.now() + 5 * 60 * 1000;
 
-      console.log(`🔐 Admin 2FA OTP for ${user.email}: ${otp}`);
+      const emailSent = await sendAdminOtpEmail({
+        to: user.email,
+        name: user.name,
+        otp,
+      });
+
+      const showFallbackOtp = !emailSent && process.env.HIDE_DEMO_OTP !== "true";
+      if (!emailSent) {
+        console.log(`🔐 Admin 2FA fallback OTP for ${user.email}: ${otp}`);
+      }
 
       res.json({
         otpRequired: true,
-        message: "OTP generated for 2FA verification",
-        // Exposed only when no external SMS gateway is configured
-        demoOtp: process.env.HIDE_DEMO_OTP === "true" ? undefined : otp,
+        emailSent,
+        email: user.email,
+        message: emailSent
+          ? `2FA OTP sent to your admin email (${user.email}).`
+          : "OTP generated (email delivery not configured; temporary fallback OTP shown).",
+        demoOtp: showFallbackOtp ? otp : undefined,
       });
     } catch (error) {
       if (error instanceof z.ZodError) {

@@ -91,10 +91,12 @@ export default function AdminLoginPage() {
       setShowOTP(true);
 
       toast({
-        title: "OTP Generated",
-        description: result.demoOtp
-          ? `Your OTP is: ${result.demoOtp}`
-          : "Enter the 6-digit OTP to complete 2FA login.",
+        title: result.emailSent ? "OTP Sent to Admin Email" : "OTP Generated",
+        description: result.emailSent
+          ? `Please check ${result.email || "your admin email"} for the 6-digit OTP.`
+          : result.demoOtp
+            ? `Email not configured — temporary OTP: ${result.demoOtp}`
+            : "Enter the 6-digit OTP to complete 2FA login.",
         duration: 10000,
       });
     } catch (error: any) {
@@ -260,7 +262,9 @@ export default function AdminLoginPage() {
                 <div className="text-green-600 text-2xl mb-2">✅</div>
                 <h3 className="font-semibold text-black">2FA Verification Required</h3>
                 <p className="text-sm text-muted-foreground">
-                  Enter the 6-digit OTP to complete login
+                  {generatedOTP
+                    ? "Enter the 6-digit OTP to complete login"
+                    : "Enter the 6-digit OTP sent to your admin email address"}
                 </p>
               </div>
 
