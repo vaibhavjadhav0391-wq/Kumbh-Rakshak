@@ -8,7 +8,7 @@ import type { User } from "@shared/schema";
 import { pool } from "./db";
 import { hashPassword, sanitizeUser, verifyPassword } from "./password";
 import { storage } from "./storage";
-import { sendAdminOtpEmail, sendWelcomeEmail } from "./email";
+import { sendAdminOtpEmail } from "./email";
 
 declare module "express-session" {
   interface SessionData {
@@ -161,14 +161,7 @@ export function registerAuthRoutes(app: Express): void {
       });
 
       req.session.userId = user.id;
-
-      const welcomeResult = await sendWelcomeEmail({
-        to: user.email,
-        name: user.name,
-        qrId: user.qrId,
-      });
-
-      res.status(201).json({ user: sanitizeUser(user), welcomeEmailSent: welcomeResult.sent });
+      res.status(201).json({ user: sanitizeUser(user) });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: error.errors[0]?.message || "Invalid registration data", errors: error.errors });

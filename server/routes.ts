@@ -4,7 +4,6 @@ import { z } from "zod";
 import { registerAuthRoutes, requireAdmin, requireAuth } from "./auth";
 import { hashPassword, sanitizeUser } from "./password";
 import { storage, storageMode } from "./storage";
-import { sendWelcomeEmail } from "./email";
 import { broadcastEvent, setupWebSocketServer } from "./ws";
 import { getStaticChatbotReply } from "@shared/chatbot";
 
@@ -248,7 +247,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         password: hashPassword(userData.password),
         role: userData.role ?? "user",
       });
-      void sendWelcomeEmail({ to: user.email, name: user.name, qrId: user.qrId });
       res.status(201).json(sanitizeUser(user));
     } catch (error) {
       handleRouteError(res, error, "Failed to create user");

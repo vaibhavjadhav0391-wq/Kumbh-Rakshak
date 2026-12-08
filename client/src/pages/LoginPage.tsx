@@ -106,9 +106,7 @@ export default function LoginPage() {
 
       toast({
         title: "Registration Successful",
-        description: result.welcomeEmailSent
-          ? "Welcome to Kumbh Rakshak! A confirmation email has been sent to your inbox."
-          : "Welcome to Kumbh Rakshak! Your account has been created.",
+        description: "Welcome to Kumbh Rakshak! Your account has been created.",
       });
     } catch (error: any) {
       toast({
