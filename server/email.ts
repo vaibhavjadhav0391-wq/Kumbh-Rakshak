@@ -167,6 +167,55 @@ export async function sendTransactionalEmail(payload: EmailPayload): Promise<Ema
 }
 
 /**
+ * Sends a welcome email to newly registered pilgrims.
+ */
+export async function sendWelcomeEmail(params: {
+  to: string;
+  name: string;
+  qrId?: string | null;
+}): Promise<EmailResult> {
+  const safeName = escapeHtml(params.name);
+  const safeEmail = escapeHtml(params.to);
+  const safeQr = params.qrId ? escapeHtml(params.qrId) : "Pending";
+
+  const subject = "Welcome to Kumbh Rakshak - Your Pilgrim Account is Ready";
+  const text = [
+    `Namaste ${params.name},`,
+    "",
+    "Welcome to Kumbh Rakshak!",
+    `Your account (${params.to}) has been created successfully.`,
+    `Your Digital Pilgrim QR ID: ${params.qrId || "Available in Dashboard"}`,
+    "",
+    "You can now access live crowd alerts, lost & found reporting, SOS emergency services, interactive maps, and spiritual schedules.",
+    "",
+    "Warm regards,",
+    "Kumbh Rakshak Team",
+    "kumbhrakshak@gmail.com",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #fed7aa; border-radius: 12px; overflow: hidden;">
+      <div style="background: linear-gradient(90deg, #ea580c, #dc2626); color: #ffffff; padding: 24px; text-align: center;">
+        <h1 style="margin: 0; font-size: 24px;">Kumbh Rakshak</h1>
+        <p style="margin: 8px 0 0; opacity: 0.9;">Safe &amp; Sacred Pilgrimage Companion</p>
+      </div>
+      <div style="padding: 24px; background: #ffffff; color: #1f2937;">
+        <h2 style="margin-top: 0; color: #ea580c;">Namaste ${safeName},</h2>
+        <p>Welcome to <strong>Kumbh Rakshak</strong>! Your pilgrim account (<strong>${safeEmail}</strong>) has been successfully created.</p>
+        <div style="background: #fff7ed; border: 1px solid #fdba74; border-radius: 8px; padding: 16px; margin: 20px 0;">
+          <div style="font-size: 13px; color: #9a3412;">Digital Pilgrim QR ID</div>
+          <div style="font-size: 20px; font-weight: bold; color: #ea580c; margin-top: 4px;">${safeQr}</div>
+        </div>
+        <p>You can now sign in to access emergency SOS, lost &amp; found assistance, live crowd updates, maps, and Ujjain spiritual schedules.</p>
+        <p style="margin-bottom: 0; color: #6b7280; font-size: 13px;">Support: kumbhrakshak@gmail.com</p>
+      </div>
+    </div>
+  `;
+
+  return sendTransactionalEmail({ to: params.to, subject, text, html });
+}
+
+/**
  * Sends a 6-digit 2FA verification OTP to an administrator's email address.
  */
 export async function sendAdminOtpEmail(params: {

@@ -24,6 +24,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 
 interface User {
   id: string;
@@ -456,28 +458,132 @@ export default function AdminDashboard() {
     }
   };
 
-  // Export Functions
-  const handleExportPDF = () => {
-    // Generate PDF report with dashboard data
-    const reportData = {
-      users: users.length,
-      lostFound: lostFoundCases.length,
-      safetyAlerts: safetyAlerts.length,
-      crowdData: crowdData.length,
-      timestamp: new Date().toISOString()
+  const generateDashboardPdf = (filename: string) => {
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    // Header banner
+    doc.setFillColor(234, 88, 12);
+    doc.rect(0, 0, pageWidth, 28, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.text("Kumbh Rakshak - Admin Report", 14, 13);
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleString("en-IN")}`, 14, 21);
+
+    doc.setTextColor(31, 41, 55);
+    let currentY = 36;
+
+    const addSection = (title: string, head: string[], rows: (string | number)[][]) => {
+      if (currentY > 250) {
+        doc.addPage();
+        currentY = 20;
+      }
+      doc.setFontSize(12);
+      doc.setTextColor(194, 65, 12);
+      doc.text(title, 14, currentY);
+      autoTable(doc, {
+        startY: currentY + 3,
+        head: [head],
+        body: rows.length > 0 ? rows : [["No records available", ...head.slice(1).map(() => "-")]],
+        theme: "grid",
+        headStyles: { fillColor: [234, 88, 12], textColor: [255, 255, 255], fontSize: 9 },
+        bodyStyles: { fontSize: 8, textColor: [31, 41, 55] },
+        margin: { left: 14, right: 14 },
+      });
+      currentY = ((doc as any).lastAutoTable?.finalY || currentY + 20) + 10;
     };
 
-    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kumbh-rakshak-report-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
+    addSection(
+      "1. Dashboard Summary",
+      ["Metric", "Count"],
+      [
+        ["Total Registered Users", users.length],
+        ["Active Pilgrims", stats.activePilgrims],
+        ["Active Lost & Found Cases", lostFoundCases.filter((c) => c.status === "active").length],
+        ["Total Lost & Found Cases", lostFoundCases.length],
+        ["Active Safety Alerts", safetyAlerts.filter((a) => a.isActive).length],
+        ["Cleanliness Reports", cleanlinessReports.length],
+        ["Crowd Zones Monitored", crowdData.length],
+        ["Help Booths", helpBooths.length],
+      ],
+    );
 
-    toast({
-      title: "PDF Export",
-      description: "Report has been downloaded successfully.",
-    });
+    addSection(
+      "2. Lost & Found Cases",
+      ["Type", "Description", "Location", "Reported By", "Contact", "Status"],
+      lostFoundCases.map((c) => [
+        c.type.replace("_", " "),
+        (c.description || "-").replace(/\s+/g, " ").slice(0, 80),
+        c.lastSeenLocation || "-",
+        c.reportedBy || "-",
+        c.contactPhone || "-",
+        c.status || "active",
+      ]),
+    );
+
+    addSection(
+      "3. Safety Alerts",
+      ["Title", "Type", "Priority", "Location", "Status"],
+      safetyAlerts.map((a) => [
+        a.title || "-",
+        a.alertType || "-",
+        a.priority || "-",
+        a.location || "-",
+        a.isActive ? "Active" : "Inactive",
+      ]),
+    );
+
+    addSection(
+      "4. Registered Users",
+      ["Name", "Email", "Phone", "Role", "Status"],
+      users.map((u) => [
+        u.name || "-",
+        u.email || "-",
+        u.phone || "-",
+        u.role || "user",
+        u.isBlocked ? "Blocked" : u.isVerified ? "Verified" : "Pending",
+      ]),
+    );
+
+    addSection(
+      "5. Cleanliness & Crowd Reports",
+      ["Category", "Location", "Details", "Status"],
+      [
+        ...cleanlinessReports.map((r) => [
+          `Cleanliness (${r.facilityType})`,
+          r.location || "-",
+          `Rating: ${r.rating}/5 ${r.feedback ? `- ${r.feedback}` : ""}`,
+          r.isResolved ? "Resolved" : "Pending",
+        ]),
+        ...crowdData.map((z) => [
+          "Crowd Zone",
+          z.location || "-",
+          `${z.currentCount || 0}/${z.maxCapacity || 0} (${z.densityLevel || "-"})`,
+          z.densityLevel || "active",
+        ]),
+      ],
+    );
+
+    doc.save(filename);
+  };
+
+  // Export Functions
+  const handleExportPDF = () => {
+    try {
+      generateDashboardPdf(`kumbh-rakshak-report-${new Date().toISOString().split("T")[0]}.pdf`);
+      toast({
+        title: "PDF Exported",
+        description: "Report PDF has been downloaded successfully.",
+      });
+    } catch (error) {
+      console.error("PDF export failed:", error);
+      toast({
+        title: "Export Failed",
+        description: "Could not generate PDF report.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleExportExcel = () => {
@@ -512,30 +618,20 @@ export default function AdminDashboard() {
   };
 
   const handleDownloadReports = () => {
-    // Download comprehensive reports
-    const reportData = {
-      summary: stats,
-      users: users.map(user => ({ ...user, password: undefined })), // Remove sensitive data
-      lostFound: lostFoundCases,
-      safetyAlerts: safetyAlerts,
-      crowdData: crowdData,
-      cleanlinessReports: cleanlinessReports,
-      spiritualEvents: spiritualEvents,
-      helpBooths: helpBooths,
-      generatedAt: new Date().toISOString()
-    };
-
-    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kumbh-rakshak-comprehensive-report-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-
-    toast({
-      title: "Reports Downloaded",
-      description: "Comprehensive reports package downloaded successfully.",
-    });
+    try {
+      generateDashboardPdf(`kumbh-rakshak-comprehensive-report-${new Date().toISOString().split("T")[0]}.pdf`);
+      toast({
+        title: "PDF Report Downloaded",
+        description: "Comprehensive PDF report downloaded successfully.",
+      });
+    } catch (error) {
+      console.error("PDF report download failed:", error);
+      toast({
+        title: "Download Failed",
+        description: "Could not generate PDF report.",
+        variant: "destructive",
+      });
+    }
   };
 
   // Export Users function
@@ -1433,7 +1529,7 @@ export default function AdminDashboard() {
             <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
               <Button variant="outline" onClick={handleDownloadReports} data-testid="download-reports-button">
                 <Download className="mr-2 h-5 w-5" />
-                Download Reports
+                Download Reports (PDF)
               </Button>
 
               <div className="flex space-x-4">
