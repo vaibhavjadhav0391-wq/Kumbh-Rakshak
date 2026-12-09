@@ -104,6 +104,8 @@ const createCrowdDataSchema = z.object({
   densityLevel: z.enum(["low", "medium", "high", "critical"]),
 });
 
+const updateCrowdDataSchema = createCrowdDataSchema.partial();
+
 const createHelpBoothSchema = z.object({
   name: z.string().min(1),
   location: z.string().min(1),
@@ -252,6 +254,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(sanitizeUser(user));
     } catch (error) {
       handleRouteError(res, error, "Failed to create user");
+    }
+  });
+
+  app.post("/api/users/send-welcome", requireAdmin, async (req, res) => {
+    try {
+      const schema = z.object({ userId: z.string().optional() });
+      const { userId } = schema.parse(req.body ?? {});
+
+      const targets = userId
+        ? [await storage.getUser(userId)].filter((u): u is NonNullable<typeof u> => Boolean(u))
+        : (await storage.getAllUsers()).filter((u) => u.role !== "admin" && !u.isBlocked);
+
+      if (targets.length === 0) {
+        return res.json({ sentCount: 0, totalCount: 0, message: "No eligible registered users found." });
+      }
+
+      const results = await Promise.all(
+        targets.map(async (u) => ({
+          email: u.email,
+          result: await sendWelcomeEmail({ to: u.email, name: u.name, qrId: u.qrId }),
+        })),
+      );
+
+      const sentCount = results.filter((r) => r.result.sent).length;
+      const firstError = results.find((r) => !r.result.sent)?.result.error;
+      res.json({
+        sentCount,
+        totalCount: targets.length,
+        error: firstError,
+      });
+    } catch (error) {
+      handleRouteError(res, error, "Failed to send welcome emails");
     }
   });
 
@@ -454,6 +488,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const caseData = createLostFoundSchema.parse(req.body);
       const case_ = await storage.createLostFoundCase({
         ...caseData,
+        reporterId: req.currentUser!.id,
         reportedBy: caseData.reportedBy || req.currentUser?.name || req.currentUser?.email || "Pilgrim",
         lastSeenTime: caseData.lastSeenTime ? new Date(caseData.lastSeenTime) : new Date(),
         status: "active",
@@ -475,6 +510,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const isAdmin = req.currentUser?.role === "admin";
+      const isReporter = existing.reporterId
+        ? existing.reporterId === req.currentUser!.id
+        : existing.reportedBy === req.currentUser!.email ||
+          Boolean(req.currentUser!.name && existing.reportedBy === req.currentUser!.name);
+
+      if (!isAdmin && !isReporter) {
+        return res.status(403).json({
+          message: "Only the person who reported this case or an administrator can update it.",
+        });
+      }
+
       if (!isAdmin && (updates.isApproved !== undefined || updates.assignedOfficer !== undefined)) {
         return res.status(403).json({ message: "Only administrators can approve or assign officers" });
       }
@@ -548,7 +594,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Crowd Data endpoints
   app.get("/api/crowd-data", async (_req, res) => {
     try {
-      const crowd = await storage.getAllCrowdData();
+      let crowd = await storage.getAllCrowdData();
+      if (crowd.length === 0) {
+        const defaultZones = [
+          {
+            location: "Mahakal Temple Main Gate",
+            latitude: "23.1815",
+            longitude: "75.7682",
+            crowdCount: 15200,
+            densityLevel: "critical" as const,
+          },
+          {
+            location: "Ram Ghat (Shipra River)",
+            latitude: "23.1800",
+            longitude: "75.7670",
+            crowdCount: 9400,
+            densityLevel: "high" as const,
+          },
+          {
+            location: "Main Entry Queue Complex",
+            latitude: "23.1822",
+            longitude: "75.7688",
+            crowdCount: 6800,
+            densityLevel: "medium" as const,
+          },
+          {
+            location: "Senior Citizens Priority Path",
+            latitude: "23.1825",
+            longitude: "75.7680",
+            crowdCount: 1950,
+            densityLevel: "low" as const,
+          },
+          {
+            location: "Harsiddhi Chowk Junction",
+            latitude: "23.1810",
+            longitude: "75.7662",
+            crowdCount: 7300,
+            densityLevel: "high" as const,
+          },
+          {
+            location: "Nanakheda Medical & Help Zone",
+            latitude: "23.1830",
+            longitude: "75.7695",
+            crowdCount: 2400,
+            densityLevel: "low" as const,
+          },
+        ];
+        crowd = await Promise.all(defaultZones.map((zone) => storage.createCrowdData(zone)));
+      }
       res.json(crowd);
     } catch (error) {
       handleRouteError(res, error, "Failed to fetch crowd data");
@@ -563,6 +656,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(data);
     } catch (error) {
       handleRouteError(res, error, "Failed to create crowd data");
+    }
+  });
+
+  app.patch("/api/crowd-data/:id", requireAdmin, async (req, res) => {
+    try {
+      const updates = updateCrowdDataSchema.parse(req.body);
+      const updated = await storage.updateCrowdData(req.params.id, updates);
+      broadcastEvent("crowd_update", updated);
+      res.json(updated);
+    } catch (error) {
+      handleRouteError(res, error, "Failed to update crowd data");
+    }
+  });
+
+  app.delete("/api/crowd-data/:id", requireAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteCrowdData(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Crowd zone not found" });
+      }
+      broadcastEvent("crowd_update", { id: req.params.id, deleted: true });
+      res.json({ success: true });
+    } catch (error) {
+      handleRouteError(res, error, "Failed to delete crowd zone");
     }
   });
 
@@ -669,9 +786,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/emergency/activate-evacuation", requireAdmin, async (req, res) => {
     try {
+      const existingAlerts = await storage.getAllSafetyAlerts();
+      const alreadyActive = existingAlerts.find(
+        (a) => a.isActive && a.title === "EVACUATION ALERT",
+      );
+      if (alreadyActive) {
+        broadcastEvent("emergency_alert", alreadyActive);
+        return res.json({ success: true, alert: alreadyActive, alreadyActive: true });
+      }
+
       const alert = await storage.createSafetyAlert({
         title: "EVACUATION ALERT",
-        message: "Emergency evacuation routes have been activated. Please follow designated paths to nearest exits.",
+        message: "Emergency evacuation routes have been activated. Please follow designated green/red exit paths to nearest safe zones.",
         alertType: "emergency",
         priority: "critical",
         location: "All Areas",
@@ -682,6 +808,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, alert });
     } catch (error) {
       handleRouteError(res, error, "Failed to activate evacuation routes");
+    }
+  });
+
+  app.post("/api/emergency/deactivate-evacuation", requireAdmin, async (_req, res) => {
+    try {
+      const existingAlerts = await storage.getAllSafetyAlerts();
+      const activeEvacuations = existingAlerts.filter(
+        (a) => a.isActive && (a.title === "EVACUATION ALERT" || a.alertType === "emergency"),
+      );
+      await Promise.all(
+        activeEvacuations.map((a) => storage.updateSafetyAlert(a.id, { isActive: false })),
+      );
+      broadcastEvent("emergency_alert", { evacuationActive: false });
+      res.json({ success: true, deactivatedCount: activeEvacuations.length });
+    } catch (error) {
+      handleRouteError(res, error, "Failed to deactivate evacuation routes");
     }
   });
 

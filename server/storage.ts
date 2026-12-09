@@ -88,6 +88,8 @@ export interface IStorage {
   // Crowd Data
   getAllCrowdData(): Promise<CrowdData[]>;
   createCrowdData(data: InsertCrowdData): Promise<CrowdData>;
+  updateCrowdData(id: string, updates: Partial<CrowdData>): Promise<CrowdData>;
+  deleteCrowdData(id: string): Promise<boolean>;
 
   // Help Booths
   getAllHelpBooths(): Promise<HelpBooth[]>;
@@ -393,6 +395,7 @@ export class FileStorage implements IStorage {
       name: insertCase.name ?? null,
       category: insertCase.category ?? null,
       priority: insertCase.priority ?? "medium",
+      reporterId: insertCase.reporterId ?? null,
       reportedBy: insertCase.reportedBy,
       contactPhone: insertCase.contactPhone,
       description: insertCase.description,
@@ -477,6 +480,21 @@ export class FileStorage implements IStorage {
     this.crowdData.set(id, data);
     this.saveToDisk();
     return data;
+  }
+
+  async updateCrowdData(id: string, updates: Partial<CrowdData>): Promise<CrowdData> {
+    const existing = this.crowdData.get(id);
+    if (!existing) throw new Error("Crowd zone not found");
+    const updated: CrowdData = { ...existing, ...updates, timestamp: new Date() };
+    this.crowdData.set(id, updated);
+    this.saveToDisk();
+    return updated;
+  }
+
+  async deleteCrowdData(id: string): Promise<boolean> {
+    const deleted = this.crowdData.delete(id);
+    if (deleted) this.saveToDisk();
+    return deleted;
   }
 
   async getAllHelpBooths(): Promise<HelpBooth[]> {
@@ -865,6 +883,24 @@ export class DbStorage implements IStorage {
   async createCrowdData(insertData: InsertCrowdData): Promise<CrowdData> {
     const [data] = await this.database.insert(crowdData).values(insertData).returning();
     return data;
+  }
+
+  async updateCrowdData(id: string, updates: Partial<CrowdData>): Promise<CrowdData> {
+    const [data] = await this.database
+      .update(crowdData)
+      .set({ ...updates, timestamp: new Date() })
+      .where(eq(crowdData.id, id))
+      .returning();
+    if (!data) throw new Error("Crowd zone not found");
+    return data;
+  }
+
+  async deleteCrowdData(id: string): Promise<boolean> {
+    const deleted = await this.database
+      .delete(crowdData)
+      .where(eq(crowdData.id, id))
+      .returning({ id: crowdData.id });
+    return deleted.length > 0;
   }
 
   async getAllHelpBooths(): Promise<HelpBooth[]> {

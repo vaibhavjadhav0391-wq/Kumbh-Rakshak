@@ -31,6 +31,7 @@ export const lostAndFound = pgTable("lost_and_found", {
   name: text("name"),
   category: text("category"),
   priority: text("priority").default("medium"),
+  reporterId: text("reporter_id"),
   reportedBy: text("reported_by").notNull(),
   contactPhone: text("contact_phone").notNull(),
   description: text("description").notNull(),

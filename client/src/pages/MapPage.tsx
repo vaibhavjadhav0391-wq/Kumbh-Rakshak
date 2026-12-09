@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { locationService } from "@/lib/locationService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { api, subscribeToWebSocket } from "@/lib/api";
 
 export default function MapPage() {
   const [selectedRoute, setSelectedRoute] = useState<string>("all");
@@ -19,10 +20,45 @@ export default function MapPage() {
   const [facilityData, setFacilityData] = useState<any[]>([]);
   const [ghatData, setGhatData] = useState<any[]>([]);
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [evacuationActive, setEvacuationActive] = useState(false);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [isCallingEmergency, setIsCallingEmergency] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const syncLiveData = async () => {
+      try {
+        const [liveCrowd, liveAlerts] = await Promise.all([
+          api.getCrowdData().catch(() => []),
+          api.getSafetyAlerts().catch(() => []),
+        ]);
+        if (Array.isArray(liveCrowd) && liveCrowd.length > 0) {
+          setCrowdData(liveCrowd);
+        }
+        if (Array.isArray(liveAlerts)) {
+          setEvacuationActive(
+            liveAlerts.some((a: any) => a.isActive && (a.title === "EVACUATION ALERT" || a.alertType === "emergency")),
+          );
+        }
+      } catch (err) {
+        console.error("Failed to sync live map data:", err);
+      }
+    };
+
+    syncLiveData();
+    const interval = setInterval(syncLiveData, 8000);
+    const unsubscribeWs = subscribeToWebSocket((event) => {
+      if (event.topic === "crowd_update" || event.topic === "emergency_alert" || event.topic === "safety_alert") {
+        syncLiveData();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      unsubscribeWs();
+    };
+  }, []);
 
   useEffect(() => {
     // Mock Ujjain Mahakal Lok data with 3D path visualization
@@ -1157,6 +1193,17 @@ export default function MapPage() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             {/* Map */}
             <div className="lg:col-span-4">
+              {evacuationActive && (
+                <div className="mb-4 p-4 rounded-xl bg-red-600 text-white shadow-lg flex items-center gap-3 animate-pulse">
+                  <AlertTriangle className="h-6 w-6 flex-shrink-0" />
+                  <div>
+                    <div className="font-bold text-base">EMERGENCY EVACUATION ROUTE ACTIVE</div>
+                    <div className="text-sm text-white/90">
+                      Please follow the red dashed emergency exit corridors on the map to the nearest green SAFE EXIT zone.
+                    </div>
+                  </div>
+                </div>
+              )}
               <Card>
                 <CardContent className="p-0 relative">
                   <Map
@@ -1166,6 +1213,7 @@ export default function MapPage() {
                     ghatData={ghatData}
                     showHeatmap={true}
                     showPaths={true}
+                    evacuationActive={evacuationActive}
                     selectedRoute={selectedRoute}
                     userLocation={userLocation}
                     center={[23.1825, 75.7688]} // Mahakal Temple at riverbank

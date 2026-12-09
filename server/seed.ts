@@ -1,3 +1,4 @@
+import { pool } from "./db";
 import { hashPassword } from "./password";
 import type { IStorage } from "./storage";
 
@@ -7,6 +8,10 @@ import type { IStorage } from "./storage";
  * No dummy/demo records are seeded automatically.
  */
 export async function seedStorageIfEmpty(storage: IStorage): Promise<void> {
+  if (pool) {
+    await pool.query("ALTER TABLE lost_and_found ADD COLUMN IF NOT EXISTS reporter_id text");
+  }
+
   const adminEmail = process.env.ADMIN_EMAIL?.trim();
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (!adminEmail || !adminPassword) {

@@ -47,7 +47,28 @@ interface MapProps {
     currentOccupancy: number;
     facilities: string[];
   }>;
+  evacuationActive?: boolean;
   onLocationClick?: (location: any) => void;
+}
+
+function getDensityStyle(level: string): { color: string; size: number; radius: number } {
+  switch ((level || "").toLowerCase()) {
+    case "critical":
+    case "very-high":
+      return { color: "#EF4444", size: 34, radius: 145 };
+    case "high":
+      return { color: "#F97316", size: 30, radius: 115 };
+    case "medium":
+      return { color: "#F59E0B", size: 26, radius: 90 };
+    default:
+      return { color: "#10B981", size: 22, radius: 70 };
+  }
+}
+
+function formatCrowdBadge(count: number): string {
+  if (!Number.isFinite(count)) return "0";
+  if (count >= 1000) return `${Math.round(count / 1000)}K`;
+  return String(count);
 }
 
 export function Map({ 
@@ -62,50 +83,106 @@ export function Map({
   userLocation = null,
   facilityData = [],
   ghatData = [],
+  evacuationActive = false,
   onLocationClick
 }: MapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const overlayLayerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (!mapRef.current) return;
 
-    // Clean up existing map
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.remove();
-      mapInstanceRef.current = null;
+    if (!document.getElementById("kr-map-animations")) {
+      const style = document.createElement("style");
+      style.id = "kr-map-animations";
+      style.textContent = `
+        @keyframes pulse {
+          0% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.1); opacity: 0.8; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes ripple {
+          0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.4); }
+          70% { box-shadow: 0 0 0 20px rgba(33, 150, 243, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0); }
+        }
+        @keyframes userPulse {
+          0% { transform: scale(1); box-shadow: 0 0 20px rgba(66, 133, 244, 0.6); }
+          50% { transform: scale(1.1); box-shadow: 0 0 30px rgba(66, 133, 244, 0.8); }
+          100% { transform: scale(1); box-shadow: 0 0 20px rgba(66, 133, 244, 0.6); }
+        }
+        .crowd-marker { animation: pulse 2s infinite; }
+        .ghat-marker { animation: ripple 3s infinite; }
+        .custom-div-icon:hover, .facility-marker:hover { z-index: 1000 !important; }
+        .leaflet-popup-content-wrapper {
+          background: rgba(255, 255, 255, 0.96);
+          border-radius: 12px;
+          box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+        }
+      `;
+      document.head.appendChild(style);
     }
 
-    // Initialize map with proper container sizing
     const map = L.map(mapRef.current, {
-      center: center,
-      zoom: zoom,
+      center,
+      zoom,
       zoomControl: true,
       scrollWheelZoom: true,
       doubleClickZoom: true,
       boxZoom: true,
       keyboard: true,
       dragging: true,
-      touchZoom: true
+      touchZoom: true,
     });
 
-    // Add OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors",
       maxZoom: 19,
       tileSize: 256,
-      zoomOffset: 0
+      zoomOffset: 0,
     }).addTo(map);
 
-    // Store map instance
+    const overlayGroup = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
+    overlayLayerRef.current = overlayGroup;
 
-    // Fix map size after initialization
     setTimeout(() => {
-      if (map) {
-        map.invalidateSize();
-      }
+      map.invalidateSize();
     }, 100);
+
+    map.on("click", (e) => {
+      if (onLocationClick) {
+        onLocationClick({
+          type: "map_click",
+          latitude: e.latlng.lat.toString(),
+          longitude: e.latlng.lng.toString(),
+          name: "Custom Location",
+        });
+      }
+    });
+
+    if (onMapReady) {
+      onMapReady(map);
+    }
+
+    return () => {
+      overlayLayerRef.current = null;
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.setView(center, zoom);
+  }, [center[0], center[1], zoom]);
+
+  useEffect(() => {
+    const map = overlayLayerRef.current;
+    if (!map) return;
+    map.clearLayers();
 
     // Add custom markers for Ujjain Mahakal Lok locations
     const importantLocations = [
@@ -354,42 +431,103 @@ export function Map({
       }
     });
 
-    // Add crowd data markers if provided
+    // Add heatmap circles and crowd markers
     crowdData.forEach(crowd => {
       const lat = parseFloat(crowd.latitude);
       const lng = parseFloat(crowd.longitude);
-      
-      let color = "#10B981"; // green for low
-      let size = 20;
-      if (crowd.densityLevel === "medium") {
-        color = "#F59E0B"; // yellow
-        size = 24;
-      } else if (crowd.densityLevel === "high") {
-        color = "#F97316"; // orange
-        size = 28;
-      } else if (crowd.densityLevel === "very-high") {
-        color = "#EF4444"; // red
-        size = 32;
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+      const { color, size, radius } = getDensityStyle(crowd.densityLevel);
+
+      if (showHeatmap) {
+        L.circle([lat, lng], {
+          radius,
+          color,
+          fillColor: color,
+          fillOpacity: 0.28,
+          weight: 2,
+        })
+          .addTo(map)
+          .bindPopup(`
+            <strong>${crowd.location}</strong><br/>
+            Crowd Count: ${(crowd.crowdCount || 0).toLocaleString()}<br/>
+            Density: <span style="text-transform:capitalize;font-weight:bold;color:${color}">${crowd.densityLevel}</span>
+          `);
       }
 
       const crowdIcon = L.divIcon({
-        html: `<div style="background-color: ${color}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; border: 4px solid white; box-shadow: 0 0 20px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; animation: pulse 2s infinite;">
-          ${Math.round(crowd.crowdCount / 1000)}K
+        html: `<div style="background-color: ${color}; color: white; width: ${size}px; height: ${size}px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 18px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 11px; animation: pulse 2s infinite;">
+          ${formatCrowdBadge(crowd.crowdCount || 0)}
         </div>`,
         className: 'crowd-marker',
         iconSize: [size, size],
-        iconAnchor: [size/2, size/2]
+        iconAnchor: [size / 2, size / 2]
       });
 
       L.marker([lat, lng], { icon: crowdIcon })
         .addTo(map)
         .bindPopup(`
           <strong>${crowd.location}</strong><br/>
-          Crowd Count: ${crowd.crowdCount.toLocaleString()}<br/>
-          Density: ${crowd.densityLevel}<br/>
+          Crowd Count: ${(crowd.crowdCount || 0).toLocaleString()}<br/>
+          Density: <span style="text-transform:capitalize;font-weight:bold;color:${color}">${crowd.densityLevel}</span><br/>
           ${crowd.waitTime ? `Wait Time: ${crowd.waitTime}` : ''}
         `);
     });
+
+    // Emergency evacuation exit routes & safe assembly points
+    if (evacuationActive) {
+      const evacuationRoutes: Array<{ name: string; exitLabel: string; coords: [number, number][] }> = [
+        {
+          name: "Evacuation Route A -> East Safe Assembly (Railway Road)",
+          exitLabel: "Safe Exit A (East)",
+          coords: [
+            [23.1815, 75.7682],
+            [23.1821, 75.7695],
+            [23.1828, 75.7712],
+          ],
+        },
+        {
+          name: "Evacuation Route B -> West Open Ground Exit",
+          exitLabel: "Safe Exit B (West)",
+          coords: [
+            [23.1805, 75.7674],
+            [23.1801, 75.7658],
+            [23.1795, 75.7640],
+          ],
+        },
+        {
+          name: "Evacuation Route C -> North Emergency Corridor",
+          exitLabel: "Safe Exit C (North)",
+          coords: [
+            [23.1822, 75.7686],
+            [23.1835, 75.7683],
+            [23.1848, 75.7678],
+          ],
+        },
+      ];
+
+      evacuationRoutes.forEach((route) => {
+        L.polyline(route.coords, {
+          color: "#DC2626",
+          weight: 8,
+          opacity: 0.9,
+          dashArray: "12, 8",
+        })
+          .addTo(map)
+          .bindPopup(`<strong style="color:#DC2626">🚨 ${route.name}</strong><br/>Follow security marshals along this corridor.`);
+
+        const end = route.coords[route.coords.length - 1];
+        const exitIcon = L.divIcon({
+          html: `<div style="background:#16A34A;color:white;padding:4px 8px;border-radius:9999px;font-size:11px;font-weight:bold;border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.4);white-space:nowrap;">🚨 EXIT</div>`,
+          className: "evacuation-exit-marker",
+          iconSize: [62, 26],
+          iconAnchor: [31, 13],
+        });
+        L.marker(end, { icon: exitIcon })
+          .addTo(map)
+          .bindPopup(`<strong style="color:#16A34A">${route.exitLabel}</strong><br/>Emergency evacuation safe assembly zone.`);
+      });
+    }
 
     // Enhanced facility markers with more interactivity
     facilityData.forEach(facility => {
@@ -482,121 +620,7 @@ export function Map({
       }).addTo(map);
     }
 
-    // Enhanced CSS animations for better interactivity
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes pulse {
-        0% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.1); opacity: 0.8; }
-        100% { transform: scale(1); opacity: 1; }
-      }
-      @keyframes ripple {
-        0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.4); }
-        70% { box-shadow: 0 0 0 20px rgba(33, 150, 243, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0); }
-      }
-      @keyframes userPulse {
-        0% { transform: scale(1); box-shadow: 0 0 20px rgba(66, 133, 244, 0.6); }
-        50% { transform: scale(1.1); box-shadow: 0 0 30px rgba(66, 133, 244, 0.8); }
-        100% { transform: scale(1); box-shadow: 0 0 20px rgba(66, 133, 244, 0.6); }
-      }
-      .crowd-marker {
-        animation: pulse 2s infinite;
-      }
-      .ghat-marker {
-        animation: ripple 3s infinite;
-      }
-      .custom-div-icon:hover {
-        z-index: 1000 !important;
-      }
-      .facility-marker:hover {
-        z-index: 1000 !important;
-      }
-      
-      /* 3D Route Effects */
-      .route-3d-effect {
-        filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
-        transition: all 0.3s ease;
-      }
-      .route-3d-effect:hover {
-        filter: drop-shadow(4px 6px 8px rgba(0,0,0,0.6));
-        transform: translateY(-2px);
-      }
-      .route-shadow {
-        transform: translate(3px, 3px);
-        z-index: -1;
-      }
-      
-      /* Enhanced 3D marker effects */
-      .leaflet-marker-icon {
-        filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
-        transition: transform 0.2s ease, filter 0.2s ease;
-      }
-      .leaflet-marker-icon:hover {
-        transform: scale(1.1) translateY(-2px);
-        filter: drop-shadow(4px 4px 8px rgba(0,0,0,0.5));
-      }
-      
-      /* 3D elevation effect for all map elements */
-      .leaflet-popup-content-wrapper {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        border-radius: 12px;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-      }
-      
-      /* Animated gradient backgrounds for routes */
-      .male-route {
-        background: linear-gradient(45deg, #FF6B35, #FF8A65);
-      }
-      .female-route {
-        background: linear-gradient(45deg, #FFB74D, #FFCC80);
-      }
-      .senior-route {
-        background: linear-gradient(45deg, #4CAF50, #66BB6A);
-      }
-      .family-route {
-        background: linear-gradient(45deg, #9C27B0, #BA68C8);
-      }
-    `;
-    document.head.appendChild(style);
-
-    // Add map interaction features
-    map.on('click', (e) => {
-      if (onLocationClick) {
-        onLocationClick({
-          type: 'map_click',
-          latitude: e.latlng.lat.toString(),
-          longitude: e.latlng.lng.toString(),
-          name: 'Custom Location'
-        });
-      }
-    });
-
-    // Add zoom event handler for responsive marker sizing
-    map.on('zoomend', () => {
-      const currentZoom = map.getZoom();
-      // Adjust marker sizes based on zoom level
-      const markers = document.querySelectorAll('.custom-div-icon, .facility-marker, .ghat-marker');
-      markers.forEach(marker => {
-        const scale = Math.max(0.5, Math.min(1.5, currentZoom / 16));
-        (marker as HTMLElement).style.transform = `scale(${scale})`;
-      });
-    });
-
-    // Call onMapReady if provided
-    if (onMapReady) {
-      onMapReady(map);
-    }
-
-    // Cleanup function
-    return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, [center, zoom, showPaths, showHeatmap, selectedRoute, userLocation, JSON.stringify(crowdData), JSON.stringify(facilityData), JSON.stringify(ghatData)]);
+  }, [showPaths, showHeatmap, selectedRoute, userLocation, evacuationActive, JSON.stringify(crowdData), JSON.stringify(facilityData), JSON.stringify(ghatData)]);
 
   return <div ref={mapRef} className={className} style={{ minHeight: '400px', width: '100%', zIndex: 1 }} data-testid="interactive-map" />;
 }

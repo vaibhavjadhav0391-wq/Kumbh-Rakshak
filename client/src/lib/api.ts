@@ -93,6 +93,11 @@ export const api = {
     return response.json();
   },
 
+  async sendWelcomeEmails(userId?: string) {
+    const response = await apiRequest("POST", "/api/users/send-welcome", userId ? { userId } : {});
+    return response.json();
+  },
+
   // Safety Alerts
   async getSafetyAlerts() {
     return fetchJson("/api/safety-alerts");
@@ -196,6 +201,18 @@ export const api = {
     return response.json();
   },
 
+  async updateCrowdData(id: string, updates: any) {
+    const response = await apiRequest("PATCH", `/api/crowd-data/${id}`, updates);
+    queryClient.invalidateQueries({ queryKey: ["/api/crowd-data"] });
+    return response.json();
+  },
+
+  async deleteCrowdData(id: string) {
+    const response = await apiRequest("DELETE", `/api/crowd-data/${id}`);
+    queryClient.invalidateQueries({ queryKey: ["/api/crowd-data"] });
+    return response.json();
+  },
+
   // Help Booths
   async getHelpBooths() {
     return fetchJson("/api/help-booths");
@@ -270,6 +287,13 @@ export const api = {
 
   async activateEvacuationRoute() {
     const response = await apiRequest("POST", "/api/emergency/activate-evacuation", {});
+    queryClient.invalidateQueries({ queryKey: ["/api/safety-alerts"] });
+    return response.json();
+  },
+
+  async deactivateEvacuationRoute() {
+    const response = await apiRequest("POST", "/api/emergency/deactivate-evacuation", {});
+    queryClient.invalidateQueries({ queryKey: ["/api/safety-alerts"] });
     return response.json();
   },
 };

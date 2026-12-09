@@ -19,7 +19,7 @@ import {
   Users, Search, BarChart3, Leaf, Heart, HelpCircle, FileText, Download, 
   MessageSquare, AlertTriangle, CheckCircle, X, Edit, Plus, MapPin, 
   Calendar, Settings, Bell, Send, ArrowLeft, Home, LogOut, Clock, Timer, 
-  Globe, Radio, Phone, Shield, Package, Zap, Wrench, Star
+  Globe, Radio, Phone, Shield, Package, Zap, Wrench, Star, Mail
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -78,9 +78,18 @@ export default function AdminDashboard() {
   const [lostFoundCases, setLostFoundCases] = useState<LostFoundCase[]>([]);
   const [cleanlinessReports, setCleanlinessReports] = useState<CleanlinessReport[]>([]);
   const [crowdData, setCrowdData] = useState<any[]>([]);
+  const [crowdReports, setCrowdReports] = useState<any[]>([]);
   const [safetyAlerts, setSafetyAlerts] = useState<any[]>([]);
   const [spiritualEvents, setSpiritualEvents] = useState<any[]>([]);
   const [helpBooths, setHelpBooths] = useState<any[]>([]);
+  const [showAddCrowdModal, setShowAddCrowdModal] = useState(false);
+  const [newCrowdZone, setNewCrowdZone] = useState({
+    location: "",
+    latitude: "23.1815",
+    longitude: "75.7682",
+    crowdCount: 1000,
+    densityLevel: "medium" as "low" | "medium" | "high" | "critical",
+  });
 
   // Form states
   const [newAlert, setNewAlert] = useState({
@@ -132,6 +141,7 @@ export default function AdminDashboard() {
         lostFoundData,
         cleanlinessData,
         crowdDataResult,
+        crowdReportsResult,
         alertsData,
         eventsData,
         boothsData
@@ -140,6 +150,7 @@ export default function AdminDashboard() {
         api.getLostFoundCases(),
         api.getCleanlinessReports(),
         api.getCrowdData(),
+        api.getCrowdReports().catch(() => []),
         api.getSafetyAlerts(),
         api.getSpiritualEvents(),
         api.getHelpBooths(),
@@ -149,6 +160,7 @@ export default function AdminDashboard() {
       setLostFoundCases(lostFoundData as LostFoundCase[]);
       setCleanlinessReports(cleanlinessData as CleanlinessReport[]);
       setCrowdData(crowdDataResult);
+      setCrowdReports(Array.isArray(crowdReportsResult) ? crowdReportsResult : []);
       setSafetyAlerts(alertsData);
       setSpiritualEvents(eventsData);
       setHelpBooths(boothsData);
@@ -664,18 +676,110 @@ export default function AdminDashboard() {
     });
   };
 
+  const isEvacuationActive = safetyAlerts.some(
+    (a) => a.isActive && (a.title === "EVACUATION ALERT" || a.alertType === "emergency"),
+  );
+
   const activateEvacuationRoute = async () => {
     try {
-      await api.activateEvacuationRoute();
-      toast({
-        title: "Evacuation Activated",
-        description: "Emergency evacuation routes are now active.",
-      });
-      await loadAllData(); // Refresh to show new alert
+      if (isEvacuationActive) {
+        await api.deactivateEvacuationRoute();
+        toast({
+          title: "Evacuation Deactivated",
+          description: "Emergency evacuation routes have been cleared.",
+        });
+      } else {
+        await api.activateEvacuationRoute();
+        toast({
+          title: "Evacuation Activated",
+          description: "Emergency evacuation routes and exit paths are now active on all maps.",
+        });
+      }
+      await loadAllData();
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to activate evacuation routes.",
+        description: "Failed to update evacuation route status.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateCrowdZone = async (id: string, updates: { crowdCount?: number; densityLevel?: string }) => {
+    try {
+      await api.updateCrowdData(id, updates);
+      await loadAllData();
+      toast({
+        title: "Crowd Density Updated",
+        description: "Live crowd monitoring map has been updated.",
+      });
+    } catch (error) {
+      toast({
+        title: "Update Failed",
+        description: "Could not update crowd zone.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAddCrowdZone = async () => {
+    if (!newCrowdZone.location.trim()) {
+      toast({
+        title: "Location Required",
+        description: "Please enter a zone location name.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      await api.createCrowdData({
+        location: newCrowdZone.location.trim(),
+        latitude: newCrowdZone.latitude.trim() || "23.1815",
+        longitude: newCrowdZone.longitude.trim() || "75.7682",
+        crowdCount: Number(newCrowdZone.crowdCount) || 0,
+        densityLevel: newCrowdZone.densityLevel,
+      });
+      setNewCrowdZone({
+        location: "",
+        latitude: "23.1815",
+        longitude: "75.7682",
+        crowdCount: 1000,
+        densityLevel: "medium",
+      });
+      setShowAddCrowdModal(false);
+      await loadAllData();
+      toast({
+        title: "Zone Added",
+        description: "New crowd monitoring zone added to live map.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create crowd zone.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSendWelcomeEmails = async (userId?: string) => {
+    try {
+      const result = await api.sendWelcomeEmails(userId);
+      if (result.sentCount > 0) {
+        toast({
+          title: "Welcome Email Sent",
+          description: `Sent welcome email to ${result.sentCount} of ${result.totalCount} user(s).`,
+        });
+      } else {
+        toast({
+          title: "Email Not Sent",
+          description: result.error || result.message || "Check Brevo/email settings on server.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Failed to Send Email",
+        description: error?.message || "Could not send welcome email.",
         variant: "destructive",
       });
     }
@@ -714,6 +818,10 @@ export default function AdminDashboard() {
               <SelectItem value="blocked">Blocked</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={() => handleSendWelcomeEmails()} data-testid="send-all-welcome-button">
+            <Mail className="h-4 w-4 mr-2" />
+            Send Welcome Mail
+          </Button>
           <Button variant="outline" onClick={handleExportUsers} data-testid="export-users-button">
             <Download className="h-4 w-4 mr-2" />
             Export
@@ -787,6 +895,15 @@ export default function AdminDashboard() {
                         data-testid={`block-user-${user.id}`}
                       >
                         {user.isBlocked ? "Unblock" : "Block"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        title="Send Welcome Email"
+                        onClick={() => handleSendWelcomeEmails(user.id)}
+                        data-testid={`send-welcome-${user.id}`}
+                      >
+                        <Mail className="h-4 w-4" />
                       </Button>
                       <Button
                         size="sm"
@@ -983,27 +1100,135 @@ export default function AdminDashboard() {
 
   const renderCrowdHeatmap = () => (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <h2 className="text-2xl font-bold">Live Crowd Monitoring</h2>
-        <Button
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          onClick={activateEvacuationRoute}
-          data-testid="activate-evacuation-button"
-        >
-          <AlertTriangle className="mr-2 h-5 w-5" />
-          Activate Evacuation Route
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Dialog open={showAddCrowdModal} onOpenChange={setShowAddCrowdModal}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="add-crowd-zone-button">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Crowd Zone
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Crowd Monitoring Zone</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="crowd-zone-location">Location Name</Label>
+                  <Input
+                    id="crowd-zone-location"
+                    value={newCrowdZone.location}
+                    onChange={(e) => setNewCrowdZone({ ...newCrowdZone, location: e.target.value })}
+                    placeholder="e.g., Mangalnath Temple Approach"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="crowd-zone-lat">Latitude</Label>
+                    <Input
+                      id="crowd-zone-lat"
+                      value={newCrowdZone.latitude}
+                      onChange={(e) => setNewCrowdZone({ ...newCrowdZone, latitude: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="crowd-zone-lng">Longitude</Label>
+                    <Input
+                      id="crowd-zone-lng"
+                      value={newCrowdZone.longitude}
+                      onChange={(e) => setNewCrowdZone({ ...newCrowdZone, longitude: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="crowd-zone-count">Crowd Count</Label>
+                    <Input
+                      id="crowd-zone-count"
+                      type="number"
+                      min={0}
+                      value={newCrowdZone.crowdCount}
+                      onChange={(e) => setNewCrowdZone({ ...newCrowdZone, crowdCount: Number(e.target.value) })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Density Level</Label>
+                    <Select
+                      value={newCrowdZone.densityLevel}
+                      onValueChange={(value: "low" | "medium" | "high" | "critical") =>
+                        setNewCrowdZone({ ...newCrowdZone, densityLevel: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="critical">Critical</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button onClick={handleAddCrowdZone} className="w-full">
+                  Save Crowd Zone
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Button
+            className={
+              isEvacuationActive
+                ? "bg-green-600 text-white hover:bg-green-700"
+                : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            }
+            onClick={activateEvacuationRoute}
+            data-testid="activate-evacuation-button"
+          >
+            <AlertTriangle className="mr-2 h-5 w-5" />
+            {isEvacuationActive ? "Deactivate Evacuation Route" : "Activate Evacuation Route"}
+          </Button>
+        </div>
       </div>
 
+      {isEvacuationActive && (
+        <div className="p-4 rounded-lg border border-red-500/50 bg-red-500/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
+            <div>
+              <div className="font-semibold text-red-500">EVACUATION MODE ACTIVE</div>
+              <div className="text-sm text-muted-foreground">
+                3 emergency exit corridors and safe assembly zones are highlighted on both Admin and Pilgrim maps.
+              </div>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" onClick={activateEvacuationRoute}>
+            Clear Alert
+          </Button>
+        </div>
+      )}
+
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>Real-time Crowd Density</CardTitle>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block" /> Low</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-yellow-500 inline-block" /> Medium</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block" /> High</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> Critical</span>
+          </div>
         </CardHeader>
         <CardContent>
           <Map
             className="h-96"
             crowdData={crowdData}
             showHeatmap={true}
+            showPaths={true}
+            evacuationActive={isEvacuationActive}
           />
         </CardContent>
       </Card>
@@ -1016,23 +1241,86 @@ export default function AdminDashboard() {
             crowd.densityLevel === "medium" ? "border-l-yellow-500" :
             "border-l-green-500"
           }`}>
-            <CardContent className="p-4">
-              <div className="font-medium" data-testid={`crowd-location-${crowd.id}`}>{crowd.location}</div>
-              <div className="text-2xl font-bold" data-testid={`crowd-count-${crowd.id}`}>
-                {crowd.crowdCount?.toLocaleString()}
+            <CardContent className="p-4 space-y-3">
+              <div>
+                <div className="font-medium" data-testid={`crowd-location-${crowd.id}`}>{crowd.location}</div>
+                <div className="text-2xl font-bold" data-testid={`crowd-count-${crowd.id}`}>
+                  {crowd.crowdCount?.toLocaleString()}
+                </div>
+                <div className={`text-sm capitalize ${
+                  crowd.densityLevel === "critical" ? "text-red-500" :
+                  crowd.densityLevel === "high" ? "text-orange-500" :
+                  crowd.densityLevel === "medium" ? "text-yellow-500" :
+                  "text-green-500"
+                }`} data-testid={`crowd-density-${crowd.id}`}>
+                  {crowd.densityLevel} density
+                </div>
               </div>
-              <div className={`text-sm capitalize ${
-                crowd.densityLevel === "critical" ? "text-red-600" :
-                crowd.densityLevel === "high" ? "text-orange-600" :
-                crowd.densityLevel === "medium" ? "text-yellow-600" :
-                "text-green-600"
-              }`} data-testid={`crowd-density-${crowd.id}`}>
-                {crowd.densityLevel} density
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      handleUpdateCrowdZone(crowd.id, { crowdCount: Math.max(0, (crowd.crowdCount || 0) - 500) })
+                    }
+                  >
+                    -500
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      handleUpdateCrowdZone(crowd.id, { crowdCount: (crowd.crowdCount || 0) + 500 })
+                    }
+                  >
+                    +500
+                  </Button>
+                </div>
+                <Select
+                  value={crowd.densityLevel}
+                  onValueChange={(value) => handleUpdateCrowdZone(crowd.id, { densityLevel: value })}
+                >
+                  <SelectTrigger className="w-28 h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="critical">Critical</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
+
+      {crowdReports.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pilgrim Overcrowding Reports ({crowdReports.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3 max-h-64 overflow-y-auto">
+              {crowdReports.map((report) => (
+                <div key={report.id} className="p-3 border border-border rounded flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <div className="font-medium">{report.location}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {report.description || report.reportType} • Reported by {report.reportedBy || "Anonymous"}
+                    </div>
+                  </div>
+                  <Badge variant={report.severity === "high" ? "destructive" : "secondary"}>
+                    {report.severity || "medium"}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 

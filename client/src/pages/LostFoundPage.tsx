@@ -29,6 +29,7 @@ interface LostFoundCase {
   reportedAt: string;
   category?: string;
   imageUrl?: string;
+  reporterId?: string | null;
   reportedBy?: string;
   assignedOfficer?: string;
 }
@@ -79,6 +80,7 @@ export default function LostFoundPage() {
     status: (item.status === "reunited" || item.status === "claimed" ? "resolved" : item.status || "active") as "active" | "found" | "resolved",
     reportedAt: item.createdAt || new Date().toISOString(),
     category: item.category || "General",
+    reporterId: item.reporterId ?? null,
     reportedBy: item.reportedBy,
     assignedOfficer: item.assignedOfficer,
   });
@@ -523,17 +525,27 @@ export default function LostFoundPage() {
 
                     {case_.status === "active" && (
                       <div className="pt-6 space-y-3">
-                        <Button 
-                          className="w-full bg-green-600 hover:bg-green-700 text-white py-3 text-lg font-semibold rounded-2xl shadow-lg"
-                          data-testid={`found-${case_.id}`}
-                          onClick={() => handleMarkAsFound(case_.id)}
-                        >
-                          <CheckCircle className="h-5 w-5 mr-3" />
-                          Mark as Found
-                        </Button>
+                        {Boolean(
+                          user && (
+                            user.role === "admin" ||
+                            (case_.reporterId
+                              ? case_.reporterId === (user.id || user.uid)
+                              : case_.reportedBy === user.email ||
+                                Boolean(user.name && case_.reportedBy === user.name))
+                          )
+                        ) && (
+                          <Button 
+                            className="w-full bg-green-600 hover:bg-green-700 text-white py-3 text-lg font-semibold rounded-2xl shadow-lg"
+                            data-testid={`found-${case_.id}`}
+                            onClick={() => handleMarkAsFound(case_.id)}
+                          >
+                            <CheckCircle className="h-5 w-5 mr-3" />
+                            Mark as Found
+                          </Button>
+                        )}
                         <Button 
                           variant="outline"
-                          className="w-full border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 text-lg font-semibold rounded-2xl"
+                          className="w-full bg-white border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 text-lg font-semibold rounded-2xl"
                           data-testid={`contact-${case_.id}`}
                           onClick={() => handleContactReporter(case_.contact)}
                         >
