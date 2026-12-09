@@ -387,6 +387,79 @@ export function Map({
           }
         });
       }
+
+      const arrivalRoutes: Record<string, { label: string; icon: string; color: string; path: [number, number][]; info: string }> = {
+        "custom-railway": {
+          label: "Ujjain Junction Railway Station",
+          icon: "🚉",
+          color: "#2563EB",
+          path: [
+            [23.1794, 75.7849],
+            [23.1803, 75.7795],
+            [23.1812, 75.7740],
+            [23.1818, 75.7692],
+            [23.1815, 75.7682],
+          ],
+          info: "2.1 km • ~25 min walk or 8 min e-rickshaw via Hari Phatak & Mahakal Lok",
+        },
+        "custom-bus": {
+          label: "Ujjain / Dewas Gate Bus Terminal",
+          icon: "🚌",
+          color: "#16A34A",
+          path: [
+            [23.1765, 75.7880],
+            [23.1782, 75.7820],
+            [23.1798, 75.7755],
+            [23.1812, 75.7702],
+            [23.1815, 75.7682],
+          ],
+          info: "2.6 km • ~30 min walk or 10 min e-rickshaw via Dewas Gate & Topkhana Road",
+        },
+        "custom-car": {
+          label: "Designated Parking Zone A",
+          icon: "🅿️",
+          color: "#9333EA",
+          path: [
+            [23.1850, 75.7650],
+            [23.1838, 75.7662],
+            [23.1826, 75.7674],
+            [23.1818, 75.7684],
+            [23.1815, 75.7682],
+          ],
+          info: "1.1 km • ~15 min walk or shuttle from Parking Zone A to Temple Gate",
+        },
+      };
+
+      const selectedArrival = arrivalRoutes[selectedRoute];
+      if (selectedArrival) {
+        L.polyline(selectedArrival.path, {
+          color: "#000000",
+          weight: 10,
+          opacity: 0.25,
+        }).addTo(map);
+
+        L.polyline(selectedArrival.path, {
+          color: selectedArrival.color,
+          weight: 7,
+          opacity: 0.95,
+          dashArray: "12, 6",
+        })
+          .addTo(map)
+          .bindPopup(
+            `<div style="padding:10px;font-family:sans-serif;"><strong style="color:${selectedArrival.color}">${selectedArrival.icon} ${selectedArrival.label} → Mahakal Temple</strong><br/>${selectedArrival.info}</div>`,
+          );
+
+        const startPt = selectedArrival.path[0];
+        const arrivalIcon = L.divIcon({
+          html: `<div style="background:${selectedArrival.color};color:white;padding:4px 10px;border-radius:9999px;font-size:12px;font-weight:bold;border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.4);white-space:nowrap;">${selectedArrival.icon} Start</div>`,
+          className: "arrival-start-marker",
+          iconSize: [74, 28],
+          iconAnchor: [37, 14],
+        });
+        L.marker(startPt, { icon: arrivalIcon })
+          .addTo(map)
+          .bindPopup(`<strong>${selectedArrival.label}</strong><br/>${selectedArrival.info}`);
+      }
     }
 
     // Add ghat areas with enhanced markers

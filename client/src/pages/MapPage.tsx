@@ -21,6 +21,8 @@ export default function MapPage() {
   const [ghatData, setGhatData] = useState<any[]>([]);
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
   const [evacuationActive, setEvacuationActive] = useState(false);
+  const [mapCenter, setMapCenter] = useState<[number, number]>([23.1825, 75.7688]);
+  const [mapZoom, setMapZoom] = useState<number>(17);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [isCallingEmergency, setIsCallingEmergency] = useState<string | null>(null);
   const { toast } = useToast();
@@ -435,28 +437,40 @@ export default function MapPage() {
   // Multi-language content
   const translations = {
     en: {
-      selectArrival: "How are you arriving?",
+      heroTitle: "Interactive Smart Map",
+      heroSubtitle: "Real-time crowd monitoring, arrival routes, and ghat navigation for your sacred journey",
+      jumpToMap: "Open Live Map",
+      jumpToArrival: "Choose Arrival Mode",
+      selectArrival: "Choose Your Arrival Method",
+      arrivalSubtitle: "Select how you're arriving to see your route line on the map and travel time",
       railway: "Railway Station",
-      bus: "Bus Stand", 
+      bus: "Bus Terminal",
       car: "Private Vehicle",
-      selectRoute: "Select Your Route",
-      spiritualJourney: "Spiritual Journey Steps",
-      bathingAreas: "Bathing Areas at Shipra Ghat",
+      selectRoute: "Select Route",
+      selectedBadge: "Selected",
+      sacredRouteTitle: "Choose Your Sacred Temple Path",
+      sacredRouteSubtitle: "Switch between temple & ghat routes directly on the map below",
+      bathingAreas: "Sacred Bathing Ghats",
       getDirections: "Get Directions",
-      emergency: "Emergency",
-      safety: "Safety Info"
+      safetyTitle: "Safety & Emergency Services",
     },
     hi: {
-      selectArrival: "आप कैसे आ रहे हैं?",
+      heroTitle: "इंटरैक्टिव स्मार्ट मैप",
+      heroSubtitle: "आपकी पवित्र यात्रा के लिए लाइव भीड़ निगरानी, आगमन मार्ग और घाट नेविगेशन",
+      jumpToMap: "लाइव मैप देखें",
+      jumpToArrival: "आगमन का तरीका चुनें",
+      selectArrival: "अपना आगमन माध्यम चुनें",
+      arrivalSubtitle: "मैप पर अपना मार्ग और यात्रा समय देखने के लिए परिवहन चुनें",
       railway: "रेलवे स्टेशन",
-      bus: "बस स्टैंड",
+      bus: "बस टर्मिनल",
       car: "निजी वाहन",
-      selectRoute: "अपना मार्ग चुनें",
-      spiritualJourney: "आध्यात्मिक यात्रा के चरण",
-      bathingAreas: "शिप्रा घाट पर स्नान क्षेत्र",
+      selectRoute: "मार्ग चुनें",
+      selectedBadge: "चयनित",
+      sacredRouteTitle: "अपना मंदिर और घाट मार्ग चुनें",
+      sacredRouteSubtitle: "नीचे मैप पर सीधे मंदिर और घाट मार्ग बदलें",
+      bathingAreas: "पवित्र स्नान घाट",
       getDirections: "दिशा प्राप्त करें",
-      emergency: "आपातकाल",
-      safety: "सुरक्षा जानकारी"
+      safetyTitle: "सुरक्षा और आपातकालीन सेवाएं",
     }
   };
 
@@ -651,12 +665,28 @@ export default function MapPage() {
     setArrivalMethod(method);
     setCurrentJourneyStep(0);
 
-    let customRoute = "custom-" + method;
+    const customRoute = "custom-" + method;
     setSelectedRoute(customRoute);
 
+    if (method === "railway") {
+      setMapCenter([23.1805, 75.7765]);
+      setMapZoom(15);
+    } else if (method === "bus") {
+      setMapCenter([23.1790, 75.7780]);
+      setMapZoom(15);
+    } else if (method === "car") {
+      setMapCenter([23.1835, 75.7668]);
+      setMapZoom(16);
+    }
+
+    const label =
+      method === "railway" ? "Railway Station (Ujjain Junction)" :
+      method === "bus" ? "Bus Terminal (Dewas Gate)" :
+      "Private Vehicle (Parking Zone A)";
+
     toast({
-      title: `🚂 ${method.charAt(0).toUpperCase() + method.slice(1)} Route Selected`,
-      description: `Customized journey plan generated for ${method} arrival. Follow the step-by-step guidance.`,
+      title: `Route Selected: ${label}`,
+      description: "Arrival route highlighted below and drawn on the Live Map.",
     });
   };
 
@@ -728,173 +758,255 @@ export default function MapPage() {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-r from-orange-600 to-red-600 text-white">
+      <section className="py-14 md:py-16 bg-gradient-to-r from-orange-600 to-red-600 text-white">
         <div className="container mx-auto px-6 text-center">
-          <h1 className="text-5xl md:text-7xl font-bold mb-8 leading-tight">Interactive Smart Map</h1>
-          <p className="text-2xl md:text-3xl mb-12 text-white/90 max-w-4xl mx-auto leading-relaxed">
-            AI-powered real-time crowd monitoring and navigation assistance for your sacred journey
+          <h1 className="text-4xl md:text-6xl font-bold mb-4 leading-tight">{t.heroTitle}</h1>
+          <p className="text-lg md:text-2xl mb-8 text-white/90 max-w-3xl mx-auto leading-relaxed">
+            {t.heroSubtitle}
           </p>
 
-          {/* Quick Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-6xl mx-auto mt-16">
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{crowdData.length}</div>
-              <div className="text-lg text-white/80 font-medium">Live Areas</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{facilityData.length}</div>
-              <div className="text-lg text-white/80 font-medium">Facilities</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{ghatData.length}</div>
-              <div className="text-lg text-white/80 font-medium">Bathing Ghats</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">24/7</div>
-              <div className="text-lg text-white/80 font-medium">Monitoring</div>
-            </div>
-          </div>
-
-          {/* Language Selector */}
-          <div className="mt-12 flex items-center justify-center space-x-4">
-            <Languages className="h-6 w-6" />
-            <div className="flex space-x-4">
+          {/* Language Selector + Quick Jump */}
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
+            <div className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full">
+              <Languages className="h-5 w-5" />
               <Button
-                variant={selectedLanguage === "en" ? "secondary" : "outline"}
-                size="lg"
+                variant="ghost"
+                size="sm"
                 onClick={() => setSelectedLanguage("en")}
-                className={selectedLanguage === "en" ? "bg-white text-orange-600" : "border-white text-white hover:bg-white hover:text-orange-600"}
+                className={
+                  selectedLanguage === "en"
+                    ? "bg-white text-orange-600 hover:bg-orange-50 hover:text-orange-700 font-semibold rounded-full px-4"
+                    : "bg-transparent border border-white text-white hover:bg-white hover:text-orange-600 font-semibold rounded-full px-4"
+                }
                 data-testid="lang-en"
               >
                 English
               </Button>
               <Button
-                variant={selectedLanguage === "hi" ? "secondary" : "outline"}
-                size="lg"
+                variant="ghost"
+                size="sm"
                 onClick={() => setSelectedLanguage("hi")}
-                className={selectedLanguage === "hi" ? "bg-white text-orange-600" : "border-white text-white hover:bg-white hover:text-orange-600"}
+                className={
+                  selectedLanguage === "hi"
+                    ? "bg-white text-orange-600 hover:bg-orange-50 hover:text-orange-700 font-semibold rounded-full px-4"
+                    : "bg-transparent border border-white text-white hover:bg-white hover:text-orange-600 font-semibold rounded-full px-4"
+                }
                 data-testid="lang-hi"
               >
                 हिंदी
               </Button>
+            </div>
+
+            <Button
+              size="lg"
+              onClick={() =>
+                document.getElementById("interactive-live-map")?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="bg-white text-orange-600 hover:bg-orange-50 font-semibold shadow-lg"
+            >
+              <MapPin className="h-5 w-5 mr-2" />
+              {t.jumpToMap}
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              onClick={() =>
+                document.getElementById("arrival-method")?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="bg-transparent border-2 border-white text-white hover:bg-white hover:text-orange-600 font-semibold"
+            >
+              <Navigation className="h-5 w-5 mr-2" />
+              {t.jumpToArrival}
+            </Button>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 max-w-5xl mx-auto">
+            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 hover:bg-white/20 transition-all duration-300">
+              <div className="text-3xl font-bold mb-1">{crowdData.length}</div>
+              <div className="text-sm md:text-base text-white/85 font-medium">Live Areas</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 hover:bg-white/20 transition-all duration-300">
+              <div className="text-3xl font-bold mb-1">{facilityData.length}</div>
+              <div className="text-sm md:text-base text-white/85 font-medium">Facilities</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 hover:bg-white/20 transition-all duration-300">
+              <div className="text-3xl font-bold mb-1">{ghatData.length}</div>
+              <div className="text-sm md:text-base text-white/85 font-medium">Bathing Ghats</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-5 hover:bg-white/20 transition-all duration-300">
+              <div className="text-3xl font-bold mb-1">24/7</div>
+              <div className="text-sm md:text-base text-white/85 font-medium">Monitoring</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Arrival Method Selection */}
-      <section className="py-24 bg-gray-50">
+      <section id="arrival-method" className="py-12 bg-gray-50">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Choose Your Arrival Method</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">Select how you're arriving to get personalized route guidance and real-time navigation assistance</p>
+          <div className="text-center mb-10">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t.selectArrival}</h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">{t.arrivalSubtitle}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden cursor-pointer" onClick={() => generateCustomRoute("railway")}>
-              <CardContent className="p-10 text-center">
-                <div className="mb-6 flex justify-center group-hover:scale-110 transition-transform duration-300">
-                  <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center">
-                    <Train className="h-8 w-8 text-blue-600" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className={`group hover:shadow-xl transition-all duration-300 bg-white rounded-3xl overflow-hidden cursor-pointer ${arrivalMethod === "railway" ? "ring-2 ring-orange-500 border-0" : "border border-gray-100"}`} onClick={() => generateCustomRoute("railway")}>
+              <CardContent className="p-8 text-center">
+                <div className="mb-4 flex justify-center">
+                  <div className="bg-blue-100 w-14 h-14 rounded-full flex items-center justify-center">
+                    <Train className="h-7 w-7 text-blue-600" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-800 mb-4">Railway Station</h3>
-                <p className="text-base text-gray-600 mb-6 leading-relaxed">Direct arrival from Ujjain Junction</p>
-                <div className="text-lg font-semibold text-orange-600">25 min walk</div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">{t.railway}</h3>
+                <p className="text-sm text-gray-600 mb-3">Direct arrival from Ujjain Junction</p>
+                <div className="text-base font-semibold text-orange-600">25 min walk</div>
                 <Button 
-                  className={`w-full mt-6 py-3 text-lg font-semibold rounded-2xl shadow-lg transition-all duration-300 ${
+                  className={`w-full mt-5 py-2.5 font-semibold rounded-xl transition-all duration-300 ${
                     arrivalMethod === "railway" 
                       ? "bg-orange-600 hover:bg-orange-700 text-white" 
-                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-700"
+                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-800"
                   }`}
                   data-testid="arrival-railway"
                 >
-                  Select Route
+                  {arrivalMethod === "railway" ? t.selectedBadge : t.selectRoute}
                 </Button>
               </CardContent>
             </Card>
 
-            <Card className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden cursor-pointer" onClick={() => generateCustomRoute("bus")}>
-              <CardContent className="p-10 text-center">
-                <div className="mb-6 flex justify-center group-hover:scale-110 transition-transform duration-300">
-                  <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center">
-                    <Bus className="h-8 w-8 text-green-600" />
+            <Card className={`group hover:shadow-xl transition-all duration-300 bg-white rounded-3xl overflow-hidden cursor-pointer ${arrivalMethod === "bus" ? "ring-2 ring-orange-500 border-0" : "border border-gray-100"}`} onClick={() => generateCustomRoute("bus")}>
+              <CardContent className="p-8 text-center">
+                <div className="mb-4 flex justify-center">
+                  <div className="bg-green-100 w-14 h-14 rounded-full flex items-center justify-center">
+                    <Bus className="h-7 w-7 text-green-600" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-800 mb-4">Bus Terminal</h3>
-                <p className="text-base text-gray-600 mb-6 leading-relaxed">Arrive via state or private bus</p>
-                <div className="text-lg font-semibold text-orange-600">30 min walk</div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">{t.bus}</h3>
+                <p className="text-sm text-gray-600 mb-3">Arrive via state or private bus</p>
+                <div className="text-base font-semibold text-orange-600">30 min walk</div>
                 <Button 
-                  className={`w-full mt-6 py-3 text-lg font-semibold rounded-2xl shadow-lg transition-all duration-300 ${
+                  className={`w-full mt-5 py-2.5 font-semibold rounded-xl transition-all duration-300 ${
                     arrivalMethod === "bus" 
                       ? "bg-orange-600 hover:bg-orange-700 text-white" 
-                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-700"
+                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-800"
                   }`}
                   data-testid="arrival-bus"
                 >
-                  Select Route
+                  {arrivalMethod === "bus" ? t.selectedBadge : t.selectRoute}
                 </Button>
               </CardContent>
             </Card>
 
-            <Card className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden cursor-pointer" onClick={() => generateCustomRoute("car")}>
-              <CardContent className="p-10 text-center">
-                <div className="mb-6 flex justify-center group-hover:scale-110 transition-transform duration-300">
-                  <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center">
-                    <Car className="h-8 w-8 text-purple-600" />
+            <Card className={`group hover:shadow-xl transition-all duration-300 bg-white rounded-3xl overflow-hidden cursor-pointer ${arrivalMethod === "car" ? "ring-2 ring-orange-500 border-0" : "border border-gray-100"}`} onClick={() => generateCustomRoute("car")}>
+              <CardContent className="p-8 text-center">
+                <div className="mb-4 flex justify-center">
+                  <div className="bg-purple-100 w-14 h-14 rounded-full flex items-center justify-center">
+                    <Car className="h-7 w-7 text-purple-600" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-800 mb-4">Private Vehicle</h3>
-                <p className="text-base text-gray-600 mb-6 leading-relaxed">Car, taxi, or private transport</p>
-                <div className="text-lg font-semibold text-orange-600">15 min from parking</div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">{t.car}</h3>
+                <p className="text-sm text-gray-600 mb-3">Car, taxi, or private transport</p>
+                <div className="text-base font-semibold text-orange-600">15 min from parking</div>
                 <Button 
-                  className={`w-full mt-6 py-3 text-lg font-semibold rounded-2xl shadow-lg transition-all duration-300 ${
+                  className={`w-full mt-5 py-2.5 font-semibold rounded-xl transition-all duration-300 ${
                     arrivalMethod === "car" 
                       ? "bg-orange-600 hover:bg-orange-700 text-white" 
-                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-700"
+                      : "bg-gray-100 hover:bg-orange-600 hover:text-white text-gray-800"
                   }`}
                   data-testid="arrival-car"
                 >
-                  Select Route
+                  {arrivalMethod === "car" ? t.selectedBadge : t.selectRoute}
                 </Button>
               </CardContent>
             </Card>
           </div>
 
           {arrivalMethod && (
-            <div className="bg-muted rounded-lg p-4">
-              <h3 className="font-semibold mb-2 flex items-center">
-                <Route className="h-4 w-4 mr-2" />
-                {arrivalMethod === "railway" ? "Railway Station Route Plan" : 
-                 arrivalMethod === "bus" ? "Bus Stand Route Plan" : 
-                 "Private Vehicle Route Plan"}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div>
-                  <strong>Starting Point:</strong> {arrivalPoints[arrivalMethod as keyof typeof arrivalPoints].name}
+            <div className="mt-8 bg-white border-2 border-orange-200 rounded-2xl p-6 shadow-lg text-gray-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="text-xl font-bold text-orange-600 flex items-center">
+                  <Route className="h-5 w-5 mr-2" />
+                  {arrivalMethod === "railway"
+                    ? "Railway Station Route Plan (Blue Line on Map)"
+                    : arrivalMethod === "bus"
+                      ? "Bus Terminal Route Plan (Green Line on Map)"
+                      : "Private Vehicle Route Plan (Purple Line on Map)"}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    className="bg-orange-600 hover:bg-orange-700 text-white"
+                    onClick={() =>
+                      document.getElementById("interactive-live-map")?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                  >
+                    <MapPin className="h-4 w-4 mr-1.5" />
+                    Show Route on Map
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
+                    onClick={() => {
+                      const pt = arrivalPoints[arrivalMethod as keyof typeof arrivalPoints].coordinates;
+                      getDirections(pt[0], pt[1], arrivalPoints[arrivalMethod as keyof typeof arrivalPoints].name);
+                    }}
+                  >
+                    <Navigation className="h-4 w-4 mr-1.5" />
+                    Google Maps Directions
+                  </Button>
                 </div>
-                <div>
-                  <strong>Estimated Time:</strong> {arrivalPoints[arrivalMethod as keyof typeof arrivalPoints].routes[0].time}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div className="bg-orange-50 border border-orange-100 rounded-xl p-4">
+                  <div className="text-gray-500 font-medium mb-1">Starting Point</div>
+                  <div className="font-bold text-gray-900">
+                    {arrivalPoints[arrivalMethod as keyof typeof arrivalPoints].name}
+                  </div>
                 </div>
+                <div className="bg-orange-50 border border-orange-100 rounded-xl p-4">
+                  <div className="text-gray-500 font-medium mb-1">Distance &amp; Travel Time</div>
+                  <div className="font-bold text-gray-900">
+                    {arrivalMethod === "railway"
+                      ? "~2.1 km • 25 min walk (or 8 min e-rickshaw)"
+                      : arrivalMethod === "bus"
+                        ? "~2.6 km • 30 min walk (or 10 min e-rickshaw)"
+                        : "~1.1 km • 15 min walk / shuttle from parking"}
+                  </div>
+                </div>
+                <div className="bg-orange-50 border border-orange-100 rounded-xl p-4">
+                  <div className="text-gray-500 font-medium mb-1">Path / Landmark Guide</div>
+                  <div className="font-semibold text-gray-800">
+                    {arrivalMethod === "railway"
+                      ? "Exit Gate 1 → Hari Phatak Overbridge → Mahakal Lok → Main Gate"
+                      : arrivalMethod === "bus"
+                        ? "Dewas Gate Bus Stand → Chamunda Mata Chowk → Topkhana Rd → Main Gate"
+                        : "Park vehicle → Board temple shuttle or walk via Gate A Corridor → Main Gate"}
+                  </div>
+                </div>
+
                 {arrivalMethod === "car" && (
-                  <div className="md:col-span-2">
-                    <strong>Available Parking:</strong>
-                    <div className="grid grid-cols-3 gap-2 mt-2">
+                  <div className="md:col-span-3 pt-2">
+                    <div className="font-semibold text-gray-900 mb-2">Available Parking Zones:</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {arrivalPoints.car.parkingZones?.map((zone, idx) => (
-                        <div key={idx} className="bg-background rounded p-2 text-xs">
-                          <div className="font-medium">{zone.name}</div>
-                          <div className="text-green-600">{zone.available}/{zone.capacity} spots</div>
+                        <div key={idx} className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between">
+                          <div>
+                            <div className="font-semibold text-gray-900">{zone.name}</div>
+                            <div className="text-xs font-medium text-green-700">
+                              {zone.available}/{zone.capacity} spots available
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="bg-white text-purple-700 border-purple-300 hover:bg-purple-50 text-xs"
+                            onClick={() => getDirections(zone.coords[0], zone.coords[1], zone.name)}
+                          >
+                            Navigate
+                          </Button>
                         </div>
                       ))}
-                    </div>
-                    <div className="mt-4 flex justify-center">
-                      <Button 
-                        onClick={() => window.open('https://iit-indore-project.onrender.com/services', '_blank')}
-                        className="bg-blue-600 hover:bg-blue-700 text-white"
-                        data-testid="parking-assistant-btn"
-                      >
-                        <Car className="h-4 w-4 mr-2" />
-                        Parking Assistant Services
-                      </Button>
                     </div>
                   </div>
                 )}
@@ -914,8 +1026,8 @@ export default function MapPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {spiritualJourneySteps.map((step, index) => (
-                <Card key={step.id} className={`transition-all duration-200 ${
-                  currentJourneyStep === index ? 'ring-2 ring-primary' : ''
+                <Card key={step.id} className={`bg-white text-gray-900 transition-all duration-200 ${
+                  currentJourneyStep === index ? 'ring-2 ring-orange-500' : ''
                 } ${
                   step.priority === 'critical' ? 'border-red-200' :
                   step.priority === 'high' ? 'border-orange-200' : 'border-blue-200'
@@ -923,15 +1035,15 @@ export default function MapPage() {
                   <CardContent className="p-4">
                     <div className="flex items-start space-x-3">
                       <div className={`rounded-full w-8 h-8 flex items-center justify-center text-white font-bold ${
-                        currentJourneyStep === index ? 'bg-primary' :
+                        currentJourneyStep === index ? 'bg-orange-600' :
                         currentJourneyStep > index ? 'bg-green-500' : 'bg-gray-400'
                       }`}>
                         {step.id}
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-semibold">{step.name}</h3>
-                        <p className="text-sm text-muted-foreground mb-2">{step.location}</p>
-                        <p className="text-xs mb-2">{step.description}</p>
+                        <h3 className="font-semibold text-gray-900">{step.name}</h3>
+                        <p className="text-sm text-gray-600 mb-2">{step.location}</p>
+                        <p className="text-xs text-gray-700 mb-2">{step.description}</p>
                         <div className="flex items-center justify-between">
                           <Badge variant={step.priority === 'critical' ? 'destructive' : 'secondary'}>
                             {step.estimatedTime}
@@ -939,6 +1051,7 @@ export default function MapPage() {
                           <Button
                             size="sm"
                             variant="outline"
+                            className="bg-white text-gray-800 border-gray-300 hover:bg-orange-50 hover:text-orange-700"
                             onClick={() => {
                               setCurrentJourneyStep(index);
                               getDirections(step.coords[0], step.coords[1], step.name);
@@ -959,239 +1072,63 @@ export default function MapPage() {
         </section>
       )}
 
-      {/* Shipra Ghat Bathing Areas */}
-      <section className="py-24 bg-white">
+      {/* Route Selection & Live Interactive Map */}
+      <section id="interactive-live-map" className="py-12 bg-white border-t border-gray-100">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Sacred Bathing Ghats</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">Real-time crowd monitoring and facility information for all major bathing areas</p>
+          <div className="text-center mb-8">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t.sacredRouteTitle}</h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">{t.sacredRouteSubtitle}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {shipraBathingZones.map((zone) => {
-              const occupancyRate = (zone.currentOccupancy / zone.capacity) * 100;
-              return (
-                <Card key={zone.id} className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden">
-                  <CardContent className="p-8">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-gray-900">{zone.name}</h3>
-                      <Badge variant={occupancyRate > 80 ? 'destructive' : occupancyRate > 60 ? 'secondary' : 'default'}>
-                        {zone.crowdLevel}
-                      </Badge>
-                    </div>
-                    <div className="space-y-2 text-sm text-gray-800">
-                      <div className="flex justify-between">
-                        <span className="text-gray-700">Capacity:</span>
-                        <span className="font-medium text-gray-900">{zone.currentOccupancy}/{zone.capacity}</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div 
-                          className={`h-2 rounded-full ${
-                            occupancyRate > 80 ? 'bg-red-500' : 
-                            occupancyRate > 60 ? 'bg-orange-500' : 'bg-green-500'
-                          }`}
-                          style={{ width: `${occupancyRate}%` }}
-                        ></div>
-                      </div>
-                      <div className="text-gray-700"><strong className="text-gray-900">Timings:</strong> {zone.timings}</div>
-                      <div className="border-t pt-2">
-                        <strong className="text-gray-900">Facilities:</strong>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {zone.facilities.slice(0, 3).map((facility, idx) => (
-                            <Badge key={idx} variant="outline" className="text-xs text-gray-700">
-                              {facility}
-                            </Badge>
-                          ))}
-                          {zone.facilities.length > 3 && (
-                            <Badge variant="outline" className="text-xs text-gray-700">
-                              +{zone.facilities.length - 3} more
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="w-full mt-2"
-                        onClick={() => getDirections(zone.coords[0], zone.coords[1], zone.name)}
-                        data-testid={`ghat-navigate-${zone.id}`}
-                      >
-                        <Navigation className="h-3 w-3 mr-1" />
-                        {t.getDirections}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Route Selection */}
-      <section className="py-24 bg-gray-50">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Choose Your Sacred Route</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">Select the most suitable spiritual path based on your needs and preferences</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-6 mb-12">
+          <div className="flex flex-wrap justify-center gap-3 mb-6">
             {routes.map((route) => (
               <Button
                 key={route.id}
-                variant={selectedRoute === route.id ? "default" : "outline"}
-                onClick={() => setSelectedRoute(route.id)}
-                className="flex items-center space-x-2"
+                variant="ghost"
+                onClick={() => {
+                  setSelectedRoute(route.id);
+                  setMapCenter([23.1815, 75.7682]);
+                  setMapZoom(16);
+                }}
+                className={`flex items-center space-x-2 rounded-full px-5 font-semibold border transition-all ${
+                  selectedRoute === route.id
+                    ? "bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white shadow-md"
+                    : "bg-white text-gray-800 border-gray-300 hover:bg-orange-50 hover:text-orange-700"
+                }`}
                 data-testid={`route-${route.id}`}
               >
                 <div 
-                  className="w-4 h-4 rounded-full border border-white" 
+                  className="w-3.5 h-3.5 rounded-full border border-white" 
                   style={{ backgroundColor: route.color }}
                 />
                 <span>{route.name}</span>
               </Button>
             ))}
           </div>
-          {selectedRoute && (
-            <Card className="max-w-4xl mx-auto rounded-3xl border-0 shadow-2xl">
-              <CardContent className="p-10">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {routes.find((r) => r.id === selectedRoute) && (
+            <Card className="max-w-4xl mx-auto rounded-2xl border border-orange-100 shadow-md bg-orange-50/40 text-gray-900 mb-8">
+              <CardContent className="p-5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm font-medium">
                   <div className="flex items-center space-x-2">
-                    <Clock className="h-4 w-4 text-primary" />
-                    <span className="text-sm">
-                      Est. Time: {routes.find(r => r.id === selectedRoute)?.estimatedTime}
-                    </span>
+                    <Clock className="h-4 w-4 text-orange-600" />
+                    <span>Est. Time: {routes.find((r) => r.id === selectedRoute)?.estimatedTime}</span>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <Users className="h-4 w-4 text-accent" />
-                    <span className="text-sm">
-                      Crowd: {routes.find(r => r.id === selectedRoute)?.crowdLevel}
-                    </span>
+                    <Users className="h-4 w-4 text-orange-600" />
+                    <span>Crowd: {routes.find((r) => r.id === selectedRoute)?.crowdLevel}</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Navigation className="h-4 w-4 text-green-600" />
-                    <span className="text-sm">Optimized Route</span>
+                    <span>Optimized Route</span>
                   </div>
                 </div>
-                <p className="text-lg text-gray-600 mt-6 text-center">
-                  {routes.find(r => r.id === selectedRoute)?.description}
+                <p className="text-base text-gray-700 mt-3 text-center">
+                  {routes.find((r) => r.id === selectedRoute)?.description}
                 </p>
               </CardContent>
             </Card>
           )}
-        </div>
-      </section>
 
-      {/* Safety and Emergency Information */}
-      <section className="py-24 bg-white">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Safety & Emergency Services</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">24/7 emergency assistance and safety support for your pilgrimage</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-            {/* Emergency Services */}
-            <Card className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden">
-              <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-bold flex items-center text-gray-900">
-                  <Phone className="h-6 w-6 mr-3 text-red-600" />
-                  Emergency Contacts
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-8 pb-8">
-                <div className="grid grid-cols-2 gap-4">
-                  {emergencyServices.map((service, idx) => (
-                    <Button
-                      key={idx}
-                      variant="outline"
-                      size="sm"
-                      className="h-auto flex flex-col items-center p-6 border-orange-200 hover:bg-orange-50 hover:border-orange-300 bg-gradient-to-br from-orange-50 to-orange-100 shadow-md hover:shadow-lg transition-all duration-300 rounded-2xl"
-                      onClick={() => makeEmergencyCall(service.name, service.number)}
-                      data-testid={`emergency-${service.name.toLowerCase().replace(' ', '-')}`}
-                    >
-                      <div className="font-semibold text-orange-600 mb-2">{service.name}</div>
-                      <div className="text-2xl font-bold text-gray-900">{service.number}</div>
-                      <div className="text-xs text-orange-500 mt-1">Tap to call</div>
-                    </Button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Safety Points */}
-            <Card className="group hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white border-0 rounded-3xl overflow-hidden">
-              <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-bold flex items-center text-gray-900">
-                  <Heart className="h-6 w-6 mr-3 text-blue-600" />
-                  Safety Points
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-8 pb-8">
-                <div className="space-y-4">
-                  {safetyPoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start justify-between p-4 border border-gray-200 rounded-2xl hover:bg-gray-50 transition-colors">
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">{point.name}</div>
-                        {point.contact && (
-                          <div className="text-sm text-blue-600 mt-1">{point.contact}</div>
-                        )}
-                        {point.services && (
-                          <div className="text-xs text-gray-600 mt-1">
-                            {point.services.join(', ')}
-                          </div>
-                        )}
-                      </div>
-                      <Button
-                        size="sm"
-                        className="bg-orange-600 hover:bg-orange-700 text-white rounded-lg"
-                        onClick={() => getDirections(point.coords[0], point.coords[1], point.name)}
-                        data-testid={`safety-navigate-${idx}`}
-                      >
-                        <Navigation className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Safety Guidelines */}
-          <Card className="rounded-3xl border-0 shadow-2xl bg-white max-w-4xl mx-auto">
-            <CardContent className="p-10">
-              <h3 className="text-2xl font-bold text-gray-900 mb-6 flex items-center justify-center">
-                <AlertTriangle className="h-6 w-6 mr-3 text-orange-600" />
-                Important Safety Guidelines
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-base">
-                <div>
-                  <strong className="text-lg text-gray-900 block mb-4">During Your Visit:</strong>
-                  <ul className="list-disc list-inside space-y-3 text-gray-700">
-                    <li>Stay hydrated and carry water</li>
-                    <li>Follow crowd management instructions</li>
-                    <li>Keep emergency contacts handy</li>
-                    <li>Stay with your group</li>
-                  </ul>
-                </div>
-                <div>
-                  <strong className="text-lg text-gray-900 block mb-4">In Case of Emergency:</strong>
-                  <ul className="list-disc list-inside space-y-3 text-gray-700">
-                    <li>Contact nearest security personnel</li>
-                    <li>Use emergency exit routes</li>
-                    <li>Call emergency services immediately</li>
-                    <li>Follow evacuation procedures</li>
-                  </ul>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* Map and Sidebar */}
-      <section className="py-8">
-        <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Map */}
             <div className="lg:col-span-4">
               {evacuationActive && (
                 <div className="mb-4 p-4 rounded-xl bg-red-600 text-white shadow-lg flex items-center gap-3 animate-pulse">
@@ -1204,10 +1141,10 @@ export default function MapPage() {
                   </div>
                 </div>
               )}
-              <Card>
+              <Card className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-lg">
                 <CardContent className="p-0 relative">
                   <Map
-                    className="h-[600px] rounded-lg"
+                    className="h-[560px] rounded-lg"
                     crowdData={crowdData}
                     facilityData={facilityData}
                     ghatData={ghatData}
@@ -1216,10 +1153,9 @@ export default function MapPage() {
                     evacuationActive={evacuationActive}
                     selectedRoute={selectedRoute}
                     userLocation={userLocation}
-                    center={[23.1825, 75.7688]} // Mahakal Temple at riverbank
-                    zoom={17}
+                    center={mapCenter}
+                    zoom={mapZoom}
                     onLocationClick={(location) => {
-                      console.log('Location clicked:', location);
                       if (location.lat && location.lng) {
                         getDirections(location.lat, location.lng, location.name || 'Selected Location');
                       }
@@ -1254,28 +1190,27 @@ export default function MapPage() {
                   <div className="absolute top-4 right-4 z-10">
                     <Button
                       onClick={() => {
-                        if (selectedRoute !== 'all') {
-                          // Get directions to the selected route's starting point
-                          const routeCoords = {
-                            'male': { lat: 23.1820, lng: 75.7685, name: 'Male Devotees Path' },
-                            'female': { lat: 23.1810, lng: 75.7685, name: 'Female Devotees Path' },
-                            'elderly': { lat: 23.1825, lng: 75.7680, name: 'Senior Citizens Path' },
-                            'family': { lat: 23.1815, lng: 75.7690, name: 'Family Path' }
-                          };
-                          const route = routeCoords[selectedRoute as keyof typeof routeCoords];
-                          if (route) {
-                            getDirections(route.lat, route.lng, route.name);
-                          }
+                        const routeCoords: Record<string, { lat: number; lng: number; name: string }> = {
+                          'male': { lat: 23.1820, lng: 75.7685, name: 'Male Devotees Path' },
+                          'female': { lat: 23.1810, lng: 75.7685, name: 'Female Devotees Path' },
+                          'elderly': { lat: 23.1825, lng: 75.7680, name: 'Senior Citizens Path' },
+                          'family': { lat: 23.1815, lng: 75.7690, name: 'Family Path' },
+                          'custom-railway': { lat: 23.1794, lng: 75.7849, name: 'Ujjain Junction Railway Station' },
+                          'custom-bus': { lat: 23.1765, lng: 75.7880, name: 'Ujjain Bus Terminal' },
+                          'custom-car': { lat: 23.1850, lng: 75.7650, name: 'Designated Parking Zone A' },
+                        };
+                        const route = routeCoords[selectedRoute];
+                        if (route) {
+                          getDirections(route.lat, route.lng, route.name);
                         } else {
-                          // Default to temple location
-                          getDirections(23.1825, 75.7688, 'Mahakaleshwar Temple');
+                          getDirections(23.1815, 75.7682, 'Mahakaleshwar Temple');
                         }
                       }}
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg"
+                      className="bg-orange-600 hover:bg-orange-700 text-white shadow-lg"
                       data-testid="get-directions-btn"
                     >
                       <Navigation className="h-4 w-4 mr-2" />
-                      Get Directions
+                      {t.getDirections}
                     </Button>
                   </div>
 
@@ -1283,21 +1218,205 @@ export default function MapPage() {
                   <div className="absolute bottom-4 right-4 z-10">
                     <Button
                       variant="outline"
-                      className="bg-white/90 backdrop-blur-sm shadow-lg"
+                      className="bg-white text-gray-900 border-gray-300 hover:bg-gray-50 shadow-lg"
                       onClick={() => {
                         toast({
-                          title: "🌍 3D View",
-                          description: "3D route visualization is active! Click on routes to see detailed paths.",
+                          title: "🌍 Live Map View",
+                          description: "Click any colored route, crowd circle, or marker on the map for details.",
                         });
                       }}
                       data-testid="3d-view-toggle"
                     >
                       <MapPin className="h-4 w-4 mr-2" />
-                      3D Routes
+                      Map Info
                     </Button>
                   </div>
                 </CardContent>
               </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Shipra Ghat Bathing Areas */}
+      <section className="py-16 bg-gray-50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t.bathingAreas}</h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">Real-time crowd monitoring and facility information for all major bathing areas</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {shipraBathingZones.map((zone) => {
+              const occupancyRate = (zone.currentOccupancy / zone.capacity) * 100;
+              return (
+                <Card key={zone.id} className="group hover:shadow-xl transition-all duration-300 bg-white text-gray-900 border border-gray-100 rounded-3xl overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-semibold text-gray-900">{zone.name}</h3>
+                      <Badge variant={occupancyRate > 80 ? 'destructive' : occupancyRate > 60 ? 'secondary' : 'default'}>
+                        {zone.crowdLevel}
+                      </Badge>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-800">
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Capacity:</span>
+                        <span className="font-medium text-gray-900">{zone.currentOccupancy}/{zone.capacity}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full ${
+                            occupancyRate > 80 ? 'bg-red-500' : 
+                            occupancyRate > 60 ? 'bg-orange-500' : 'bg-green-500'
+                          }`}
+                          style={{ width: `${occupancyRate}%` }}
+                        ></div>
+                      </div>
+                      <div className="text-gray-700"><strong className="text-gray-900">Timings:</strong> {zone.timings}</div>
+                      <div className="border-t pt-2">
+                        <strong className="text-gray-900">Facilities:</strong>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {zone.facilities.slice(0, 3).map((facility, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs bg-white text-gray-700 border-gray-300">
+                              {facility}
+                            </Badge>
+                          ))}
+                          {zone.facilities.length > 3 && (
+                            <Badge variant="outline" className="text-xs bg-white text-gray-700 border-gray-300">
+                              +{zone.facilities.length - 3} more
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="w-full mt-2 bg-orange-600 hover:bg-orange-700 text-white"
+                        onClick={() => getDirections(zone.coords[0], zone.coords[1], zone.name)}
+                        data-testid={`ghat-navigate-${zone.id}`}
+                      >
+                        <Navigation className="h-3 w-3 mr-1" />
+                        {t.getDirections}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Safety and Emergency Information */}
+      <section className="py-16 bg-white">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t.safetyTitle}</h2>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto">24/7 emergency assistance and safety support for your pilgrimage</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+            {/* Emergency Services */}
+            <Card className="bg-white border border-gray-100 shadow-lg rounded-3xl overflow-hidden">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-2xl font-bold flex items-center text-gray-900">
+                  <Phone className="h-6 w-6 mr-3 text-red-600" />
+                  Emergency Contacts
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-6 pb-6">
+                <div className="grid grid-cols-2 gap-4">
+                  {emergencyServices.map((service, idx) => (
+                    <Button
+                      key={idx}
+                      variant="outline"
+                      size="sm"
+                      className="h-auto flex flex-col items-center p-5 border-orange-200 hover:bg-orange-50 hover:border-orange-300 bg-orange-50 text-gray-900 shadow-sm rounded-2xl"
+                      onClick={() => makeEmergencyCall(service.name, service.number)}
+                      data-testid={`emergency-${service.name.toLowerCase().replace(' ', '-')}`}
+                    >
+                      <div className="font-semibold text-orange-600 mb-1">{service.name}</div>
+                      <div className="text-2xl font-bold text-gray-900">{service.number}</div>
+                      <div className="text-xs text-orange-600 mt-1">Tap to call</div>
+                    </Button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Safety Points */}
+            <Card className="bg-white border border-gray-100 shadow-lg rounded-3xl overflow-hidden">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-2xl font-bold flex items-center text-gray-900">
+                  <Heart className="h-6 w-6 mr-3 text-blue-600" />
+                  Safety Points
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-6 pb-6">
+                <div className="space-y-3">
+                  {safetyPoints.map((point, idx) => (
+                    <div key={idx} className="flex items-start justify-between p-4 border border-gray-200 rounded-2xl hover:bg-gray-50 transition-colors">
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">{point.name}</div>
+                        {point.contact && (
+                          <div className="text-sm text-blue-600 mt-1">{point.contact}</div>
+                        )}
+                        {point.services && (
+                          <div className="text-xs text-gray-600 mt-1">
+                            {point.services.join(', ')}
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        className="bg-orange-600 hover:bg-orange-700 text-white rounded-lg"
+                        onClick={() => getDirections(point.coords[0], point.coords[1], point.name)}
+                        data-testid={`safety-navigate-${idx}`}
+                      >
+                        <Navigation className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Safety Guidelines */}
+          <Card className="rounded-3xl border border-gray-100 shadow-lg bg-gray-50 max-w-4xl mx-auto">
+            <CardContent className="p-8">
+              <h3 className="text-2xl font-bold text-gray-900 mb-6 flex items-center justify-center">
+                <AlertTriangle className="h-6 w-6 mr-3 text-orange-600" />
+                Important Safety Guidelines
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-base">
+                <div>
+                  <strong className="text-lg text-gray-900 block mb-3">During Your Visit:</strong>
+                  <ul className="list-disc list-inside space-y-2 text-gray-700">
+                    <li>Stay hydrated and carry water</li>
+                    <li>Follow crowd management instructions</li>
+                    <li>Keep emergency contacts handy</li>
+                    <li>Stay with your group</li>
+                  </ul>
+                </div>
+                <div>
+                  <strong className="text-lg text-gray-900 block mb-3">In Case of Emergency:</strong>
+                  <ul className="list-disc list-inside space-y-2 text-gray-700">
+                    <li>Contact nearest security personnel</li>
+                    <li>Use emergency exit routes</li>
+                    <li>Call emergency services immediately</li>
+                    <li>Follow evacuation procedures</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* Map Legend & Quick Actions Section */}
+      <section className="py-12 bg-gray-50">
+        <div className="container mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div className="lg:col-span-4">
 
               {/* Map Legend */}
               <Card className="mt-6 rounded-3xl border-0 shadow-xl bg-white">
@@ -1461,7 +1580,7 @@ export default function MapPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 border-blue-200 hover:bg-blue-50 hover:border-blue-300 rounded-xl"
+                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-blue-200 hover:bg-blue-50 hover:border-blue-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Police", "100")}
                     data-testid="emergency-police"
                     disabled={isCallingEmergency === "Police"}
@@ -1475,7 +1594,7 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 border-green-200 hover:bg-green-50 hover:border-green-300 rounded-xl"
+                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-green-200 hover:bg-green-50 hover:border-green-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Medical", "108")}
                     data-testid="emergency-medical"
                     disabled={isCallingEmergency === "Medical"}
@@ -1489,7 +1608,7 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 border-orange-200 hover:bg-orange-50 hover:border-orange-300 rounded-xl"
+                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-orange-200 hover:bg-orange-50 hover:border-orange-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Fire Service", "101")}
                     data-testid="emergency-fire"
                     disabled={isCallingEmergency === "Fire Service"}
@@ -1503,7 +1622,7 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 border-purple-200 hover:bg-purple-50 hover:border-purple-300 rounded-xl"
+                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-purple-200 hover:bg-purple-50 hover:border-purple-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Tourist Helpline", "1363")}
                     data-testid="emergency-tourist"
                     disabled={isCallingEmergency === "Tourist Helpline"}
@@ -1584,8 +1703,9 @@ export default function MapPage() {
                 <div className="mt-4 pt-4 border-t border-gray-200">
                   <Button 
                     variant="outline" 
-                    className="w-full border border-blue-600 text-blue-600 hover:bg-blue-50 py-2 text-sm font-medium rounded-xl" 
+                    className="w-full bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 py-2 text-sm font-medium rounded-xl" 
                     onClick={() => {
+                      document.getElementById("interactive-live-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
                       toast({
                         title: "🗺️ Showing All Facilities",
                         description: "Check the interactive map above to see all available facilities with real-time status.",
@@ -1625,7 +1745,7 @@ export default function MapPage() {
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="w-full border-2 border-orange-600 text-orange-600 hover:bg-orange-50 py-3 text-sm font-semibold rounded-xl" 
+                  className="w-full bg-white border-2 border-orange-600 text-orange-600 hover:bg-orange-50 py-3 text-sm font-semibold rounded-xl" 
                   data-testid="request-help"
                   onClick={handleRequestAssistance}
                   disabled={requestAssistanceMutation.isPending}
