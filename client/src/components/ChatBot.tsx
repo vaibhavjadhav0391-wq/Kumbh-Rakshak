@@ -161,9 +161,38 @@ export function ChatBot() {
   };
 
   const speakMessage = (text: string) => {
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanText = text.replace(/\*\*/g, "").replace(/[*#`]/g, "");
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = selectedLanguage === "mr" ? "mr-IN" : selectedLanguage === "hi" ? "hi-IN" : "en-IN";
     speechSynthesis.speak(utterance);
+  };
+
+  const renderFormattedMessage = (text: string) => {
+    const lines = text.split(/\r?\n/);
+    return (
+      <div className="text-sm leading-relaxed space-y-1">
+        {lines.map((rawLine, lineIdx) => {
+          const line = rawLine.replace(/^\s*[-*]\s+/, "• ");
+          if (!line.trim()) {
+            return <div key={lineIdx} className="h-1" />;
+          }
+          const parts = line.split(/(\*\*[^*]+\*\*)/g);
+          return (
+            <p key={lineIdx} className="m-0 break-words">
+              {parts.map((part, partIdx) =>
+                part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+                  <strong key={partIdx} className="font-semibold">
+                    {part.slice(2, -2)}
+                  </strong>
+                ) : (
+                  <span key={partIdx}>{part}</span>
+                ),
+              )}
+            </p>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
@@ -218,7 +247,7 @@ export function ChatBot() {
 
             <CardContent className="p-0 bg-white text-gray-900">
               {/* Messages */}
-              <div className="h-72 overflow-y-auto p-4 space-y-3 bg-gray-50/50">
+              <div className="h-80 sm:h-96 overflow-y-auto p-4 space-y-3 bg-gray-50/50">
                 {messages.map((message) => (
                   <div
                     key={message.id}
@@ -231,7 +260,9 @@ export function ChatBot() {
                           : "bg-orange-600 text-white ml-8"
                       }`}
                     >
-                      <div className="text-sm whitespace-pre-line">{message.text}</div>
+                      {message.isBot ? renderFormattedMessage(message.text) : (
+                        <div className="text-sm whitespace-pre-line">{message.text}</div>
+                      )}
                       <div className="text-[11px] opacity-70 mt-1">
                         {message.timestamp.toLocaleTimeString()}
                       </div>
