@@ -24,7 +24,7 @@ const LANGUAGE_NAMES: Record<string, string> = {
   ur: "Urdu",
 };
 
-const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3-flash-preview"];
+const GEMINI_MODELS = ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-lite-latest"];
 
 /**
  * Calls Google Gemini REST API (`generateContent`) for KumbhBot replies using live
@@ -82,20 +82,26 @@ export async function generateGeminiChatReply(params: {
 
   for (const model of GEMINI_MODELS) {
     try {
+      const generationConfig: Record<string, any> = {
+        temperature: 0.6,
+        maxOutputTokens: 320,
+      };
+      if (model.startsWith("gemini-3")) {
+        generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+      }
+
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(10000),
           body: JSON.stringify({
             systemInstruction: {
               parts: [{ text: systemPrompt }],
             },
             contents,
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 600,
-            },
+            generationConfig,
           }),
         },
       );

@@ -939,7 +939,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Gemini AI Assistant endpoint
+  // Gemini AI Assistant endpoint (cached live context + non-blocking chat log save for fast replies)
+  let cachedLiveContext: {
+    expiresAt: number;
+    crowdSummary: string;
+    alertsSummary: string;
+    eventsSummary: string;
+  } | null = null;
+
   app.post("/api/chat/ask", async (req, res) => {
     try {
       const { message, userId, language, history } = req.body;
@@ -948,42 +955,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const lang = typeof language === "string" ? language : "en";
-      const [crowdZones, alerts, events] = await Promise.all([
-        storage.getAllCrowdData().catch(() => []),
-        storage.getAllSafetyAlerts().catch(() => []),
-        storage.getAllSpiritualEvents().catch(() => []),
-      ]);
+      const now = Date.now();
+      if (!cachedLiveContext || now > cachedLiveContext.expiresAt) {
+        const [crowdZones, alerts, events] = await Promise.all([
+          storage.getAllCrowdData().catch(() => []),
+          storage.getAllSafetyAlerts().catch(() => []),
+          storage.getAllSpiritualEvents().catch(() => []),
+        ]);
 
-      const crowdSummary = crowdZones
-        .slice(0, 6)
-        .map((c) => `${c.location}: ${c.crowdCount} (${c.densityLevel})`)
-        .join("; ");
-      const alertsSummary = alerts
-        .filter((a) => a.isActive)
-        .slice(0, 5)
-        .map((a) => `${a.title} (${a.priority}) - ${a.message}`)
-        .join("; ");
-      const eventsSummary = events
-        .slice(0, 5)
-        .map((e) => `${e.name} at ${e.location}`)
-        .join("; ");
+        cachedLiveContext = {
+          expiresAt: now + 30_000,
+          crowdSummary: crowdZones
+            .slice(0, 6)
+            .map((c) => `${c.location}: ${c.crowdCount} (${c.densityLevel})`)
+            .join("; "),
+          alertsSummary: alerts
+            .filter((a) => a.isActive)
+            .slice(0, 5)
+            .map((a) => `${a.title} (${a.priority}) - ${a.message}`)
+            .join("; "),
+          eventsSummary: events
+            .slice(0, 5)
+            .map((e) => `${e.name} at ${e.location}`)
+            .join("; "),
+        };
+      }
 
       const aiReply = await generateGeminiChatReply({
         message,
         language: lang,
         history: Array.isArray(history) ? history : [],
         liveContext: {
-          crowdSummary,
-          alertsSummary,
-          eventsSummary,
+          crowdSummary: cachedLiveContext.crowdSummary,
+          alertsSummary: cachedLiveContext.alertsSummary,
+          eventsSummary: cachedLiveContext.eventsSummary,
         },
-      });
-
-      await storage.createChatMessage({
-        userId: userId || req.session?.userId || "anonymous",
-        message,
-        response: aiReply.text,
-        language: lang,
       });
 
       res.json({
@@ -992,6 +998,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timestamp: new Date().toISOString(),
         type: "gemini_ai",
       });
+
+      void storage
+        .createChatMessage({
+          userId: userId || req.session?.userId || "anonymous",
+          message,
+          response: aiReply.text,
+          language: lang,
+        })
+        .catch((err) => console.error("Failed to save chat history:", err));
     } catch (error: any) {
       console.error("Gemini chatbot error:", error);
       res.status(503).json({
