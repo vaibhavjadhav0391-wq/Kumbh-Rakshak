@@ -5,8 +5,8 @@ import { registerAuthRoutes, requireAdmin, requireAuth } from "./auth";
 import { hashPassword, sanitizeUser } from "./password";
 import { storage, storageMode } from "./storage";
 import { sendWelcomeEmail } from "./email";
+import { generateGeminiChatReply } from "./gemini";
 import { broadcastEvent, setupWebSocketServer } from "./ws";
-import { getStaticChatbotReply } from "@shared/chatbot";
 
 const createUserSchema = z.object({
   email: z.string().email(),
@@ -939,34 +939,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Static rule-based Assistant endpoint (requires no external API keys)
+  // Gemini AI Assistant endpoint
   app.post("/api/chat/ask", async (req, res) => {
     try {
-      const { message, userId, language } = req.body;
-      if (!message || typeof message !== "string") {
+      const { message, userId, language, history } = req.body;
+      if (!message || typeof message !== "string" || !message.trim()) {
         return res.status(400).json({ error: "Message is required" });
       }
 
       const lang = typeof language === "string" ? language : "en";
-      const finalResponse = getStaticChatbotReply(message, lang);
+      const [crowdZones, alerts, events] = await Promise.all([
+        storage.getAllCrowdData().catch(() => []),
+        storage.getAllSafetyAlerts().catch(() => []),
+        storage.getAllSpiritualEvents().catch(() => []),
+      ]);
+
+      const crowdSummary = crowdZones
+        .slice(0, 6)
+        .map((c) => `${c.location}: ${c.crowdCount} (${c.densityLevel})`)
+        .join("; ");
+      const alertsSummary = alerts
+        .filter((a) => a.isActive)
+        .slice(0, 5)
+        .map((a) => `${a.title} (${a.priority}) - ${a.message}`)
+        .join("; ");
+      const eventsSummary = events
+        .slice(0, 5)
+        .map((e) => `${e.name} at ${e.location}`)
+        .join("; ");
+
+      const aiReply = await generateGeminiChatReply({
+        message,
+        language: lang,
+        history: Array.isArray(history) ? history : [],
+        liveContext: {
+          crowdSummary,
+          alertsSummary,
+          eventsSummary,
+        },
+      });
 
       await storage.createChatMessage({
         userId: userId || req.session?.userId || "anonymous",
         message,
-        response: finalResponse,
+        response: aiReply.text,
         language: lang,
       });
 
       res.json({
-        response: finalResponse,
+        response: aiReply.text,
+        model: aiReply.model,
         timestamp: new Date().toISOString(),
-        type: "static_assistant",
+        type: "gemini_ai",
       });
-    } catch (error) {
-      console.error("Chatbot error:", error);
-      res.status(500).json({
-        error: "Sorry, I'm having trouble right now. Please try again or contact help desk.",
-        fallback: true,
+    } catch (error: any) {
+      console.error("Gemini chatbot error:", error);
+      res.status(503).json({
+        error: error?.message || "Gemini AI is temporarily unavailable. Please try again shortly.",
       });
     }
   });

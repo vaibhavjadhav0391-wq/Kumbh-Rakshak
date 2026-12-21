@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MessageCircle, X, Mic, Send, Volume2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { CHATBOT_QUICK_QUESTIONS, getStaticChatbotReply } from "@shared/chatbot";
 
 interface Message {
   id: string;
@@ -71,30 +70,36 @@ export function ChatBot() {
     }
     setIsLoading(true);
 
-    let replyText = getStaticChatbotReply(textToSend, selectedLanguage);
+    const historyPayload = messages
+      .filter((m) => m.id !== "1")
+      .slice(-8)
+      .map((m) => ({ text: m.text, isBot: m.isBot }));
+
+    let replyText = "";
 
     try {
-      const response = await fetch('/api/chat/ask', {
-        method: 'POST',
+      const response = await fetch("/api/chat/ask", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        credentials: 'include',
+        credentials: "include",
         body: JSON.stringify({
           message: textToSend,
-          userId: user?.uid || 'anonymous',
+          userId: user?.uid || "anonymous",
           language: selectedLanguage,
+          history: historyPayload,
         }),
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.response) {
-          replyText = data.response;
-        }
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.response) {
+        replyText = data.response;
+      } else {
+        replyText = data.error || "Unable to get an AI response right now. Please try again.";
       }
     } catch {
-      // Static local reply already computed above, so offline/static hosting still works seamlessly
+      replyText = "Unable to connect to KumbhBot AI right now. Please check your connection and try again.";
     } finally {
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -102,7 +107,7 @@ export function ChatBot() {
         isBot: true,
         timestamp: new Date(),
       };
-      setMessages(prev => [...prev, botMessage]);
+      setMessages((prev) => [...prev, botMessage]);
       setIsLoading(false);
     }
   };
@@ -175,23 +180,23 @@ export function ChatBot() {
 
         {/* Chat Popup */}
         {isOpen && (
-          <Card className="absolute bottom-16 right-0 w-80 shadow-xl z-[60]" data-testid="chatbot-popup">
-            <CardHeader className="bg-primary text-primary-foreground rounded-t-lg p-4">
+          <Card className="absolute bottom-16 right-0 w-80 sm:w-96 bg-white text-gray-900 border border-gray-200 shadow-2xl z-[60]" data-testid="chatbot-popup">
+            <CardHeader className="bg-orange-600 text-white rounded-t-lg p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <MessageCircle className="h-5 w-5" />
-                  <span className="font-medium">KumbhBot</span>
+                  <span className="font-semibold">KumbhBot AI</span>
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                 </div>
                 <div className="flex items-center space-x-2">
                   <div className="chatbot-language-select">
                     <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-                      <SelectTrigger className="w-20 h-8 bg-primary-foreground text-primary text-xs">
+                      <SelectTrigger className="w-24 h-8 bg-white text-orange-600 border-0 text-xs font-medium">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-white border border-gray-200 shadow-lg min-w-[120px]">
+                      <SelectContent className="bg-white text-gray-900 border border-gray-200 shadow-lg min-w-[120px]">
                         {languages.map((lang) => (
-                          <SelectItem key={lang.code} value={lang.code} className="hover:bg-gray-100 cursor-pointer px-3 py-2">
+                          <SelectItem key={lang.code} value={lang.code} className="hover:bg-orange-50 cursor-pointer px-3 py-2 text-gray-900">
                             {lang.name}
                           </SelectItem>
                         ))}
@@ -202,7 +207,7 @@ export function ChatBot() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    className="text-primary-foreground hover:text-primary-foreground/80 p-1"
+                    className="text-white hover:bg-white/20 p-1"
                     data-testid="chatbot-close"
                   >
                     <X className="h-4 w-4" />
@@ -211,23 +216,23 @@ export function ChatBot() {
               </div>
             </CardHeader>
 
-            <CardContent className="p-0">
+            <CardContent className="p-0 bg-white text-gray-900">
               {/* Messages */}
-              <div className="h-64 overflow-y-auto p-4 space-y-3">
+              <div className="h-72 overflow-y-auto p-4 space-y-3 bg-gray-50/50">
                 {messages.map((message) => (
                   <div
                     key={message.id}
                     className={`flex ${message.isBot ? "justify-start" : "justify-end"}`}
                   >
                     <div
-                      className={`max-w-[80%] p-3 rounded-lg ${
+                      className={`max-w-[85%] p-3 rounded-xl shadow-sm ${
                         message.isBot
-                          ? "bg-muted text-foreground"
-                          : "bg-primary text-primary-foreground ml-8"
+                          ? "bg-white text-gray-900 border border-gray-200"
+                          : "bg-orange-600 text-white ml-8"
                       }`}
                     >
                       <div className="text-sm whitespace-pre-line">{message.text}</div>
-                      <div className="text-xs opacity-70 mt-1">
+                      <div className="text-[11px] opacity-70 mt-1">
                         {message.timestamp.toLocaleTimeString()}
                       </div>
                       {message.isBot && (
@@ -235,10 +240,10 @@ export function ChatBot() {
                           variant="ghost"
                           size="sm"
                           onClick={() => speakMessage(message.text)}
-                          className="mt-2 p-1 h-6"
+                          className="mt-1 p-1 h-6 text-gray-600 hover:text-orange-600 hover:bg-orange-50"
                           data-testid={`speak-message-${message.id}`}
                         >
-                          <Volume2 className="h-3 w-3" />
+                          <Volume2 className="h-3.5 w-3.5" />
                         </Button>
                       )}
                     </div>
@@ -247,11 +252,11 @@ export function ChatBot() {
                 
                 {isLoading && (
                   <div className="flex justify-start">
-                    <div className="bg-muted p-3 rounded-lg">
+                    <div className="bg-white border border-gray-200 p-3 rounded-xl">
                       <div className="flex space-x-1">
-                        <div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-                        <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0.1s" }} />
-                        <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0.2s" }} />
+                        <div className="w-2 h-2 bg-orange-600 rounded-full animate-bounce" />
+                        <div className="w-2 h-2 bg-orange-600 rounded-full animate-bounce" style={{ animationDelay: "0.1s" }} />
+                        <div className="w-2 h-2 bg-orange-600 rounded-full animate-bounce" style={{ animationDelay: "0.2s" }} />
                       </div>
                     </div>
                   </div>
@@ -259,29 +264,15 @@ export function ChatBot() {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Quick Suggestions */}
-              <div className="px-4 py-2 border-t border-border flex flex-wrap gap-1.5 bg-muted/30">
-                {CHATBOT_QUICK_QUESTIONS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => sendMessage(q)}
-                    className="text-xs px-2.5 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition-colors"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-
               {/* Input */}
-              <div className="p-4 border-t border-border">
+              <div className="p-3 border-t border-gray-200 bg-white rounded-b-lg">
                 <div className="flex space-x-2">
                   <Input
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    placeholder="Ask me anything..."
+                    placeholder="Ask KumbhBot anything..."
                     onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                    className="flex-1"
+                    className="flex-1 bg-white text-gray-900 border-gray-300"
                     data-testid="chatbot-input"
                   />
                   <Button
@@ -289,7 +280,7 @@ export function ChatBot() {
                     variant="outline"
                     size="sm"
                     disabled={isListening}
-                    className={isListening ? "bg-destructive text-destructive-foreground" : ""}
+                    className={isListening ? "bg-red-600 text-white border-red-600" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}
                     data-testid="voice-input-button"
                   >
                     <Mic className="h-4 w-4" />
@@ -298,6 +289,7 @@ export function ChatBot() {
                     onClick={() => sendMessage()}
                     disabled={!inputMessage.trim() || isLoading}
                     size="sm"
+                    className="bg-orange-600 hover:bg-orange-700 text-white"
                     data-testid="send-message-button"
                   >
                     <Send className="h-4 w-4" />

@@ -1,0 +1,122 @@
+interface ChatHistoryItem {
+  text: string;
+  isBot: boolean;
+}
+
+interface LiveContextData {
+  crowdSummary: string;
+  alertsSummary: string;
+  eventsSummary: string;
+}
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+  mr: "Marathi",
+  gu: "Gujarati",
+  bn: "Bengali",
+  ta: "Tamil",
+  te: "Telugu",
+  ml: "Malayalam",
+  kn: "Kannada",
+  or: "Odia",
+  pa: "Punjabi",
+  ur: "Urdu",
+};
+
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-3-flash-preview"];
+
+/**
+ * Calls Google Gemini REST API (`generateContent`) for KumbhBot replies using live
+ * database context (crowd zones, safety alerts, and spiritual events).
+ */
+export async function generateGeminiChatReply(params: {
+  message: string;
+  language: string;
+  history?: ChatHistoryItem[];
+  liveContext: LiveContextData;
+}): Promise<{ text: string; model: string }> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured on the server.");
+  }
+
+  const targetLanguage = LANGUAGE_NAMES[params.language] || "English";
+  const systemPrompt = [
+    "You are KumbhBot, the official multilingual AI assistant for Kumbh Rakshak in Ujjain (Simhastha Kumbh Mela & Shri Mahakaleshwar Jyotirlinga pilgrimage).",
+    `Always respond in ${targetLanguage}. Be warm, concise, accurate, and easy to follow on mobile.`,
+    "Guide pilgrims to relevant sections of the Kumbh Rakshak app when helpful:",
+    "- /map: Live crowd density heatmap, arrival routes (Railway Station, Bus Terminal, Private Vehicle parking), bathing ghats, evacuation exit corridors, and SOS",
+    "- /lost-found: Report or search missing persons/items",
+    "- /spiritual: Live darshan streams, daily Aarti timings, and event calendar reminders",
+    "- /attractions: Ujjain temples, ghats, and heritage places with entry info & timings",
+    "- /dashboard: Pilgrim Digital QR ID card and personal alerts",
+    "- /contact: 24/7 emergency helplines (Police 100, Fire 101, Health 108, Kumbh Control Room 1950) & support",
+    "",
+    "Live Platform Data right now:",
+    `Crowd Zones: ${params.liveContext.crowdSummary || "No crowd zone data reported yet."}`,
+    `Active Safety Alerts: ${params.liveContext.alertsSummary || "None active."}`,
+    `Upcoming Spiritual Events: ${params.liveContext.eventsSummary || "Daily Mangal Aarti (4 AM), Bhasma Aarti (6 AM), Madhyan Aarti (12 PM), Sandhya Aarti (7 PM)."}`,
+  ].join("\n");
+
+  const contents = [
+    ...(params.history || [])
+      .filter((item) => item && typeof item.text === "string" && item.text.trim().length > 0)
+      .slice(-8)
+      .map((item) => ({
+        role: item.isBot ? "model" : "user",
+        parts: [{ text: item.text.trim() }],
+      })),
+    {
+      role: "user",
+      parts: [{ text: params.message.trim() }],
+    },
+  ];
+
+  let lastError = "Failed to get response from Gemini AI";
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 600,
+            },
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        const errBody = await response.text();
+        lastError = `Gemini (${model}) error ${response.status}: ${errBody}`;
+        console.error(lastError);
+        continue;
+      }
+
+      const data = await response.json();
+      const candidateText = data?.candidates?.[0]?.content?.parts
+        ?.map((part: any) => part?.text || "")
+        .join("")
+        .trim();
+
+      if (candidateText) {
+        return { text: candidateText, model };
+      }
+      lastError = `Gemini (${model}) returned empty content`;
+    } catch (error: any) {
+      lastError = error?.message || `Request to Gemini (${model}) failed`;
+      console.error(`Gemini request error (${model}):`, error);
+    }
+  }
+
+  throw new Error(lastError);
+}
