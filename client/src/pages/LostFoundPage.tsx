@@ -219,11 +219,20 @@ export default function LostFoundPage() {
   };
 
   const filteredCases = cases.filter(case_ => {
-    const matchesSearch = case_.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         case_.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         case_.location.toLowerCase().includes(searchTerm.toLowerCase());
+    const query = searchTerm.trim().toLowerCase();
+    const matchesSearch = !query ||
+                         case_.name.toLowerCase().includes(query) ||
+                         case_.description.toLowerCase().includes(query) ||
+                         case_.location.toLowerCase().includes(query) ||
+                         case_.id.toLowerCase().includes(query) ||
+                         (case_.category || "").toLowerCase().includes(query) ||
+                         (case_.reportedBy || "").toLowerCase().includes(query);
     const matchesType = filterType === "all" || case_.type === filterType;
-    const matchesStatus = filterStatus === "all" || case_.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "all" ||
+      (filterStatus === "found"
+        ? case_.status === "found" || case_.status === "resolved"
+        : case_.status === filterStatus);
     
     return matchesSearch && matchesType && matchesStatus;
   });
@@ -389,16 +398,16 @@ export default function LostFoundPage() {
         </div>
       </section>
 
-      {/* Search and Filters */}
-      <section className="py-24 bg-white">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Search Active Cases</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">Find missing persons and lost items using our advanced search and filtering system</p>
+      {/* Search and Filters + Cases List */}
+      <section className="py-12 md:py-16 bg-white">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="text-center mb-8 md:mb-10">
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">Search &amp; Browse Cases</h2>
+            <p className="text-base sm:text-xl text-gray-600 max-w-3xl mx-auto">Browse all reported missing persons and lost items below, or filter and search in real time</p>
           </div>
           
-          <div className="bg-gray-50 rounded-3xl p-5 sm:p-10 mb-12">
-            <div className="flex flex-col lg:flex-row gap-6 mb-8">
+          <div className="bg-gray-50 rounded-3xl p-5 sm:p-8 mb-10 border border-gray-100">
+            <div className="flex flex-col lg:flex-row gap-6 mb-6">
               <div className="flex-1">
                 <Label htmlFor="search" className="text-lg font-semibold text-gray-700 mb-3 block">Search Cases</Label>
                 <div className="relative">
@@ -414,7 +423,7 @@ export default function LostFoundPage() {
                 </div>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:w-96">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:w-96">
                 <div>
                   <Label className="text-lg font-semibold text-gray-700 mb-3 block">Case Type</Label>
                   <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
@@ -446,9 +455,77 @@ export default function LostFoundPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="text-lg text-gray-600 font-medium">
-                Showing <span className="font-bold text-orange-600">{filteredCases.length}</span> of <span className="font-bold">{cases.length}</span> cases
+            {/* Quick Clickable List of Available Cases */}
+            {cases.length > 0 && (
+              <div className="mb-5 pb-5 border-b border-gray-200">
+                <div className="text-sm font-semibold text-gray-600 mb-2.5">
+                  Reported Cases ({cases.length}) — click any case to search or reset to view all:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={searchTerm === "" && filterType === "all" && filterStatus === "all" ? "default" : "outline"}
+                    className={`rounded-full text-xs sm:text-sm ${
+                      searchTerm === "" && filterType === "all" && filterStatus === "all"
+                        ? "bg-orange-600 hover:bg-orange-700 text-white"
+                        : "bg-white text-gray-700 border-gray-300 hover:bg-orange-50"
+                    }`}
+                    onClick={() => {
+                      setSearchTerm("");
+                      setFilterType("all");
+                      setFilterStatus("all");
+                    }}
+                  >
+                    All Cases ({cases.length})
+                  </Button>
+                  {cases.slice(0, 12).map((case_) => (
+                    <Button
+                      key={`quick-${case_.id}`}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className={`rounded-full text-xs sm:text-sm bg-white border-gray-300 hover:bg-orange-50 hover:border-orange-400 ${
+                        searchTerm.toLowerCase() === case_.name.toLowerCase()
+                          ? "border-orange-600 bg-orange-50 text-orange-700 font-semibold"
+                          : "text-gray-700"
+                      }`}
+                      onClick={() => {
+                        setFilterType("all");
+                        setFilterStatus("all");
+                        setSearchTerm(case_.name);
+                      }}
+                    >
+                      <span>{case_.name}</span>
+                      <span className="ml-1.5 text-[11px] uppercase px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                        {case_.type === "person" ? "Person" : "Item"} • {case_.status}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="text-base sm:text-lg text-gray-600 font-medium">
+                  Showing <span className="font-bold text-orange-600">{filteredCases.length}</span> of <span className="font-bold">{cases.length}</span> cases
+                </div>
+                {(searchTerm || filterType !== "all" || filterStatus !== "all") && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="bg-white border-orange-300 text-orange-600 hover:bg-orange-50 rounded-full"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setFilterType("all");
+                      setFilterStatus("all");
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </div>
               <div className="flex items-center space-x-2 text-sm text-gray-500">
                 <Clock className="h-4 w-4" />
@@ -456,15 +533,12 @@ export default function LostFoundPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Cases List */}
-      <section className="py-24 bg-gray-50">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Active Cases</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">Browse through current missing person and lost item cases. Help reunite families and recover belongings.</p>
+          <div className="text-center mb-8">
+            <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+              {filterStatus === "all" && filterType === "all" && !searchTerm ? "All Reported Cases" : "Matching Cases"}
+            </h3>
+            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">Browse through missing person and lost item cases. Help reunite families and recover belongings.</p>
           </div>
           
           {filteredCases.length > 0 ? (
