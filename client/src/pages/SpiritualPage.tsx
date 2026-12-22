@@ -816,7 +816,7 @@ export default function SpiritualPage() {
                               className="flex-1 bg-white text-gray-800 hover:bg-orange-50 hover:text-orange-800 border-orange-300 transition-colors"
                               onClick={() => {
                                 const coords = event.location.includes('Mahakaleshwar') ? '23.1828,75.7681' : '23.1765,75.7661';
-                                window.open(`https://www.openstreetmap.org/directions?from=&to=${coords}`, '_blank');
+                                window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords}`, '_blank', 'noopener,noreferrer');
                               }}
                             >
                               <MapPin className="h-3 w-3 mr-1" />
@@ -952,7 +952,7 @@ export default function SpiritualPage() {
                           className="bg-white border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 rounded-2xl font-semibold"
                           onClick={() => {
                             const coords = event.location.includes('Mahakaleshwar') ? '23.1828,75.7681' : '23.1765,75.7661';
-                            window.open(`https://www.openstreetmap.org/directions?from=&to=${coords}`, '_blank');
+                            window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords}`, '_blank', 'noopener,noreferrer');
                           }}
                         >
                           <MapPin className="h-5 w-5 mr-2" />

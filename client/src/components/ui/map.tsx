@@ -281,7 +281,7 @@ export function Map({
           className: 'route-shadow'
         }).addTo(map);
         
-        malePolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #FF6B35;">👨 Male Devotees Path to Main Ghat</strong><br/>⏱️ Total Time: 55 min (Temple: 45 min + Ghat: 10 min)<br/>👥 Current Wait: High<br/>🛁 Ends at: Main Bathing Ghat<br/><br/><button id="navigate-male" style="background: #FF6B35; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">🗺️ Get Directions</button></div>');
+        malePolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #FF6B35;">👨 Male Devotees Path to Main Ghat</strong><br/>⏱️ Total Time: 55 min (Temple: 45 min + Ghat: 10 min)<br/>👥 Current Wait: High<br/>🛁 Ends at: Main Bathing Ghat<br/><br/><a href="https://www.google.com/maps/dir/?api=1&destination=23.1806,75.7672" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #FF6B35; color: white; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">🗺️ Get Directions</a></div>');
         
         malePolyline.on('click', () => {
           if (onLocationClick) {
@@ -312,7 +312,7 @@ export function Map({
           className: 'route-3d-effect female-route'
         }).addTo(map);
         
-        femalePolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #FFB74D;">👩 Female Devotees Path to Female Ghat</strong><br/>⏱️ Total Time: 45 min (Temple: 35 min + Ghat: 10 min)<br/>👥 Current Wait: Medium<br/>🛁 Ends at: Female-Only Bathing Ghat<br/>👮‍♀️ Female Security Present<br/><br/><button style="background: #FFB74D; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">🗺️ Get Directions</button></div>');
+        femalePolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #FFB74D;">👩 Female Devotees Path to Female Ghat</strong><br/>⏱️ Total Time: 45 min (Temple: 35 min + Ghat: 10 min)<br/>👥 Current Wait: Medium<br/>🛁 Ends at: Female-Only Bathing Ghat<br/>👮‍♀️ Female Security Present<br/><br/><a href="https://www.google.com/maps/dir/?api=1&destination=23.1802,75.7670" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #FFB74D; color: white; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">🗺️ Get Directions</a></div>');
         
         femalePolyline.on('click', () => {
           if (onLocationClick) {
@@ -343,7 +343,7 @@ export function Map({
           className: 'route-3d-effect senior-route'
         }).addTo(map);
         
-        seniorPolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #4CAF50;">🧓 Senior Citizens Path to Senior Ghat</strong><br/>⏱️ Total Time: 35 min (Temple: 25 min + Ghat: 10 min)<br/>🚀 Priority Access Available<br/>🛁 Ends at: Senior Citizens Ghat<br/>♿ Wheelchair Accessible<br/>🏥 Medical Support Available<br/><br/><button style="background: #4CAF50; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">🗺️ Get Directions</button></div>');
+        seniorPolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #4CAF50;">🧓 Senior Citizens Path to Senior Ghat</strong><br/>⏱️ Total Time: 35 min (Temple: 25 min + Ghat: 10 min)<br/>🚀 Priority Access Available<br/>🛁 Ends at: Senior Citizens Ghat<br/>♿ Wheelchair Accessible<br/>🏥 Medical Support Available<br/><br/><a href="https://www.google.com/maps/dir/?api=1&destination=23.1810,75.7668" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #4CAF50; color: white; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">🗺️ Get Directions</a></div>');
         
         seniorPolyline.on('click', () => {
           if (onLocationClick) {
@@ -374,7 +374,7 @@ export function Map({
           className: 'route-3d-effect family-route'
         }).addTo(map);
         
-        familyPolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #9C27B0;">👨‍👩‍👧‍👦 Family Path to Family Ghat</strong><br/>⏱️ Total Time: 50 min (Temple: 40 min + Ghat: 10 min)<br/>👥 Current Wait: Medium<br/>🛁 Ends at: Family Bathing Ghat<br/>👶 Child-Friendly Facilities<br/><br/><button style="background: #9C27B0; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">🗺️ Get Directions</button></div>');
+        familyPolyline.bindPopup('<div style="padding: 15px; font-family: sans-serif;"><strong style="color: #9C27B0;">👨‍👩‍👧‍👦 Family Path to Family Ghat</strong><br/>⏱️ Total Time: 50 min (Temple: 40 min + Ghat: 10 min)<br/>👥 Current Wait: Medium<br/>🛁 Ends at: Family Bathing Ghat<br/>👶 Child-Friendly Facilities<br/><br/><a href="https://www.google.com/maps/dir/?api=1&destination=23.1798,75.7675" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #9C27B0; color: white; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">🗺️ Get Directions</a></div>');
         
         familyPolyline.on('click', () => {
           if (onLocationClick) {
@@ -651,7 +651,7 @@ export function Map({
             <h4 style="color: ${facilityColors[facility.type]}; margin: 0 0 8px 0;">${facility.name}</h4>
             <div style="margin-bottom: 5px;"><strong>Type:</strong> ${facility.type}</div>
             <div style="margin-bottom: 8px;"><strong>Status:</strong> <span style="color: ${facility.status === 'open' || facility.status === '24x7' ? 'green' : 'red'}">${facility.status}</span></div>
-            <button onclick="alert('Getting directions to ${facility.name}')" style="background: ${facilityColors[facility.type]}; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-top: 5px;">Get Directions</button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: ${facilityColors[facility.type] || '#3B82F6'}; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; margin-top: 5px;">Get Directions</a>
           </div>
         `);
         

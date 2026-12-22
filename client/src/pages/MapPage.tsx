@@ -252,18 +252,14 @@ export default function MapPage() {
 
   // Function to get directions to a specific location
   const getDirections = (destinationLat: number, destinationLng: number, destinationName: string) => {
-    if (!userLocation) {
-      toast({
-        title: "📍 Location Required",
-        description: "Getting your location for navigation...",
-      });
-      getUserLocation();
-      return;
-    }
+    const directionsUrl = userLocation
+      ? `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${destinationLat},${destinationLng}`
+      : `https://www.google.com/maps/dir/?api=1&destination=${destinationLat},${destinationLng}`;
+    window.open(directionsUrl, '_blank', 'noopener,noreferrer');
 
-    // Open Google Maps with directions
-    const directionsUrl = `https://www.google.com/maps/dir/${userLocation.lat},${userLocation.lng}/${destinationLat},${destinationLng}`;
-    window.open(directionsUrl, '_blank');
+    if (!userLocation) {
+      getUserLocation();
+    }
 
     toast({
       title: "🗺️ Directions Opened",

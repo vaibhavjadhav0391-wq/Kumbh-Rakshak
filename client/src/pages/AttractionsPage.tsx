@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Separator } from "@/components/ui/separator";
 import { Layout } from "@/components/Layout";
 import { MapPin, Clock, Star, Navigation, Search, Filter, Phone, Globe, Users, Info, Calendar, Eye } from "lucide-react";
-import { Map } from "@/components/ui/map";
 
 interface Attraction {
   id: string;
@@ -648,35 +647,23 @@ export default function AttractionsPage() {
     }
   };
 
+  const getGoogleMapsPlaceUrl = (attraction: Attraction) => {
+    const [lat, lng] = attraction.location.coordinates;
+    return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
+  };
+
+  const getGoogleMapsDirectionsUrl = (attraction: Attraction) => {
+    const [lat, lng] = attraction.location.coordinates;
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lng}`;
+  };
+
   const handleViewOnMap = (attraction: Attraction) => {
     setSelectedAttraction(attraction);
-    setShowMap(true);
+    window.open(getGoogleMapsPlaceUrl(attraction), '_blank', 'noopener,noreferrer');
   };
 
   const handleGetDirections = (attraction: Attraction) => {
-    const [lat, lng] = attraction.location.coordinates;
-    // Try to get user's current location for better navigation
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const userLat = position.coords.latitude;
-          const userLng = position.coords.longitude;
-          // Open OpenStreetMap with navigation from user location to destination
-          const navigationUrl = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${userLat}%2C${userLng}%3B${lat}%2C${lng}`;
-          window.open(navigationUrl, '_blank');
-        },
-        (error) => {
-          // Fallback: Open map centered on destination
-          const fallbackUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=16`;
-          window.open(fallbackUrl, '_blank');
-          console.log('Location access denied, opening destination on map');
-        }
-      );
-    } else {
-      // Fallback for browsers without geolocation
-      const fallbackUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=16`;
-      window.open(fallbackUrl, '_blank');
-    }
+    window.open(getGoogleMapsDirectionsUrl(attraction), '_blank', 'noopener,noreferrer');
   };
 
   const handleViewDetails = (attraction: Attraction) => {
@@ -787,40 +774,62 @@ export default function AttractionsPage() {
       <div className="container mx-auto px-6 py-12">
 
         {/* Map Section */}
-        {showMap && selectedAttraction && (
-          <Card className="mb-12 border-0 rounded-3xl shadow-2xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-orange-600 to-red-600 text-white p-8">
-              <CardTitle className="flex items-center space-x-3 text-2xl">
-                <div className="bg-white/20 p-3 rounded-full">
-                  <MapPin className="h-6 w-6" />
+        {showMap && (selectedAttraction || filteredAttractions[0] || attractions[0]) && (() => {
+          const activeMapAttraction = selectedAttraction || filteredAttractions[0] || attractions[0];
+          const [mapLat, mapLng] = activeMapAttraction.location.coordinates;
+          return (
+            <Card className="mb-12 border-0 rounded-3xl shadow-2xl overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-orange-600 to-red-600 text-white p-8">
+                <CardTitle className="flex items-center space-x-3 text-2xl">
+                  <div className="bg-white/20 p-3 rounded-full">
+                    <MapPin className="h-6 w-6" />
+                  </div>
+                  <span>{activeMapAttraction.name}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-8">
+                <div className="h-96 rounded-2xl overflow-hidden border shadow-inner">
+                  <iframe
+                    title={`Google Map - ${activeMapAttraction.name}`}
+                    src={`https://maps.google.com/maps?q=${mapLat},${mapLng}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                    className="h-full w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
                 </div>
-                <span>{selectedAttraction.name}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-8">
-              <div className="h-96 rounded-2xl overflow-hidden border shadow-inner">
-                <Map 
-                  center={selectedAttraction.location.coordinates as [number, number]}
-                  zoom={15}
-                  className="h-full w-full"
-                />
-              </div>
-              <div className="mt-6 p-6 bg-gray-50 rounded-2xl">
-                <p className="font-semibold text-gray-900 text-lg">{selectedAttraction.location.address}</p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Coordinates: {selectedAttraction.location.coordinates.join(", ")}
-                </p>
-                <Button 
-                  variant="outline" 
-                  className="mt-4 px-6 py-3 rounded-2xl border-2 border-orange-600 bg-white text-orange-600 hover:bg-orange-50 font-semibold"
-                  onClick={() => setShowMap(false)}
-                >
-                  Close Map View
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                <div className="mt-6 p-6 bg-gray-50 rounded-2xl">
+                  <p className="font-semibold text-gray-900 text-lg">{activeMapAttraction.location.address}</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Coordinates: {activeMapAttraction.location.coordinates.join(", ")}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button
+                      className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                      onClick={() => handleViewOnMap(activeMapAttraction)}
+                    >
+                      <MapPin className="h-4 w-4 mr-2" />
+                      Open in Google Maps
+                    </Button>
+                    <Button
+                      className="px-6 py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold"
+                      onClick={() => handleGetDirections(activeMapAttraction)}
+                    >
+                      <Navigation className="h-4 w-4 mr-2" />
+                      Directions (Google Maps)
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="px-6 py-3 rounded-2xl border-2 border-orange-600 bg-white text-orange-600 hover:bg-orange-50 font-semibold"
+                      onClick={() => setShowMap(false)}
+                    >
+                      Close Map View
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })()}
 
         {/* Attractions Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
@@ -959,7 +968,8 @@ export default function AttractionsPage() {
                         <Button 
                           variant="ghost" 
                           className="text-gray-600 hover:text-orange-600 p-3 rounded-2xl"
-                          onClick={() => window.open(`https://${attraction.website}`, '_blank')}
+                          title="Open in Google Maps"
+                          onClick={() => handleViewOnMap(attraction)}
                         >
                           <Globe className="h-5 w-5" />
                         </Button>
@@ -1152,12 +1162,12 @@ export default function AttractionsPage() {
                         <div className="flex items-center space-x-2">
                           <Globe className="h-4 w-4 text-gray-500" />
                           <a 
-                            href={`https://${detailAttraction.website}`} 
+                            href={getGoogleMapsPlaceUrl(detailAttraction)} 
                             target="_blank" 
                             rel="noopener noreferrer"
                             className="text-blue-600 hover:text-blue-800 underline"
                           >
-                            {detailAttraction.website}
+                            View on Google Maps
                           </a>
                         </div>
                       )}
@@ -1199,12 +1209,12 @@ export default function AttractionsPage() {
                   )}
                   {detailAttraction.website && (
                     <Button
-                      onClick={() => window.open(`https://${detailAttraction.website}`, '_blank')}
+                      onClick={() => handleViewOnMap(detailAttraction)}
                       variant="outline"
                       className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                     >
                       <Globe className="h-4 w-4" />
-                      <span>Visit Website</span>
+                      <span>Open in Google Maps</span>
                     </Button>
                   )}
                 </div>
