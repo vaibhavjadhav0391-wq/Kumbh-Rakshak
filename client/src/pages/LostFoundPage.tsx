@@ -696,7 +696,7 @@ export default function LostFoundPage() {
                       <FormLabel>Contact Number *</FormLabel>
                       <FormControl>
                         <Input 
-                          placeholder="+91 9876543210" 
+                          placeholder="Enter contact number" 
                           data-testid="report-contact"
                           {...field}
                         />

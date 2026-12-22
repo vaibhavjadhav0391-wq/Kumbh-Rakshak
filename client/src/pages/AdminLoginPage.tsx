@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -198,9 +199,8 @@ export default function AdminLoginPage() {
 
               <div className="space-y-2 text-black">
                 <Label htmlFor="setup-password">Admin Password</Label>
-                <Input
+                <PasswordInput
                   id="setup-password"
-                  type="password"
                   placeholder="Create a strong password (min 6 chars)"
                   className="border-orange-200 focus:border-orange-400 text-black bg-white"
                   {...setupForm.register("password")}
@@ -236,9 +236,8 @@ export default function AdminLoginPage() {
 
               <div className="space-y-2 text-black">
                 <Label htmlFor="admin-password">Admin Password</Label>
-                <Input
+                <PasswordInput
                   id="admin-password"
-                  type="password"
                   placeholder="Enter admin password"
                   className="border-orange-200 focus:border-orange-400 text-black bg-white"
                   {...loginForm.register("password")}

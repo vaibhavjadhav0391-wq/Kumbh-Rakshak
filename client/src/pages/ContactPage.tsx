@@ -501,7 +501,7 @@ Submitted: ${new Date().toLocaleString()}`,
                       id="phone"
                       value={formData.phone}
                       onChange={(e) => handleInputChange("phone", e.target.value)}
-                      placeholder="+91 9876543210"
+                      placeholder="Enter phone number"
                       required
                       className="px-4 py-3 text-base rounded-2xl border-2 border-gray-200 focus:border-orange-500"
                       data-testid="contact-phone"
