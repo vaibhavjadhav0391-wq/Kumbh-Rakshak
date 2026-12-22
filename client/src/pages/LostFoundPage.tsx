@@ -397,18 +397,18 @@ export default function LostFoundPage() {
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">Find missing persons and lost items using our advanced search and filtering system</p>
           </div>
           
-          <div className="bg-gray-50 rounded-3xl p-10 mb-12">
+          <div className="bg-gray-50 rounded-3xl p-5 sm:p-10 mb-12">
             <div className="flex flex-col lg:flex-row gap-6 mb-8">
               <div className="flex-1">
                 <Label htmlFor="search" className="text-lg font-semibold text-gray-700 mb-3 block">Search Cases</Label>
                 <div className="relative">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Search className="pointer-events-none absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="search"
                     placeholder="Search by name, description, or location..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-12 px-4 py-3 text-base bg-white text-gray-900 rounded-2xl border-2 border-gray-200 focus:border-orange-500 w-full"
+                    className="pl-12 pr-4 py-3 text-base bg-white text-gray-900 rounded-2xl border-2 border-gray-200 focus:border-orange-500 w-full"
                     data-testid="search-input"
                   />
                 </div>
