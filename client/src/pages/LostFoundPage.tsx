@@ -246,11 +246,15 @@ export default function LostFoundPage() {
     }
   };
 
+  const activeCasesCount = cases.filter((c) => c.status === "active").length;
+  const foundCasesCount = cases.filter((c) => c.status === "found").length;
+  const solvedCasesCount = cases.filter((c) => c.status === "found" || c.status === "resolved").length;
+
   const stats = [
     { label: "Total Cases", value: cases.length, color: "text-orange-600" },
-    { label: "Active Cases", value: cases.filter(c => c.status === "active").length, color: "text-red-600" },
-    { label: "Found Today", value: cases.filter(c => c.status === "found").length, color: "text-yellow-600" },
-    { label: "Resolved", value: cases.filter(c => c.status === "resolved").length, color: "text-green-600" }
+    { label: "Active Cases", value: activeCasesCount, color: "text-red-600" },
+    { label: "Found", value: foundCasesCount, color: "text-yellow-600" },
+    { label: "Resolved", value: solvedCasesCount, color: "text-green-600" }
   ];
 
   return (
@@ -266,16 +270,16 @@ export default function LostFoundPage() {
           {/* Quick Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-6xl mx-auto mt-16">
             <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{cases.filter(c => c.status === 'active').length}</div>
+              <div className="text-3xl font-bold mb-2">{cases.length}</div>
+              <div className="text-lg text-white/80 font-medium">Total Cases</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
+              <div className="text-3xl font-bold mb-2">{activeCasesCount}</div>
               <div className="text-lg text-white/80 font-medium">Active Cases</div>
             </div>
             <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{cases.filter(c => c.status === 'resolved').length}</div>
-              <div className="text-lg text-white/80 font-medium">Resolved Cases</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
-              <div className="text-3xl font-bold mb-2">{cases.filter(c => c.type === 'person').length}</div>
-              <div className="text-lg text-white/80 font-medium">Missing Persons</div>
+              <div className="text-3xl font-bold mb-2">{solvedCasesCount}</div>
+              <div className="text-lg text-white/80 font-medium">Found &amp; Resolved</div>
             </div>
             <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 hover:bg-white/20 transition-all duration-300">
               <div className="text-3xl font-bold mb-2">24/7</div>
@@ -404,7 +408,7 @@ export default function LostFoundPage() {
                     placeholder="Search by name, description, or location..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-12 px-4 py-3 text-base rounded-2xl border-2 border-gray-200 focus:border-orange-500 w-full"
+                    className="pl-12 px-4 py-3 text-base bg-white text-gray-900 rounded-2xl border-2 border-gray-200 focus:border-orange-500 w-full"
                     data-testid="search-input"
                   />
                 </div>
@@ -414,7 +418,7 @@ export default function LostFoundPage() {
                 <div>
                   <Label className="text-lg font-semibold text-gray-700 mb-3 block">Case Type</Label>
                   <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
-                    <SelectTrigger className="px-4 py-3 text-base rounded-2xl border-2 border-gray-200 focus:border-orange-500">
+                    <SelectTrigger className="px-4 py-3 text-base bg-white text-gray-900 rounded-2xl border-2 border-gray-200 focus:border-orange-500">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -428,7 +432,7 @@ export default function LostFoundPage() {
                 <div>
                   <Label className="text-lg font-semibold text-gray-700 mb-3 block">Status</Label>
                   <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
-                    <SelectTrigger className="px-4 py-3 text-base rounded-2xl border-2 border-gray-200 focus:border-orange-500">
+                    <SelectTrigger className="px-4 py-3 text-base bg-white text-gray-900 rounded-2xl border-2 border-gray-200 focus:border-orange-500">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
