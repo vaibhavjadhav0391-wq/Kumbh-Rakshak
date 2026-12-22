@@ -609,11 +609,11 @@ Submitted: ${new Date().toLocaleString()}`,
                       <Button 
                         className="w-full bg-green-600 hover:bg-green-700 text-white py-3 text-lg font-semibold rounded-2xl shadow-lg"
                         onClick={() => {
-                          const address = encodeURIComponent(office.address);
-                          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${address}`;
-                          window.open(mapsUrl, '_blank');
+                          const address = encodeURIComponent(`${office.name}, ${office.address}`);
+                          const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${address}`;
+                          window.open(mapsUrl, '_blank', 'noopener,noreferrer');
                           toast({
-                            title: "Opening Maps",
+                            title: "Opening Google Maps Directions",
                             description: `Getting directions to ${office.name}`,
                           });
                         }}

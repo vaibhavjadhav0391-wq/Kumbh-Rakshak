@@ -649,12 +649,12 @@ export default function AttractionsPage() {
 
   const getGoogleMapsPlaceUrl = (attraction: Attraction) => {
     const [lat, lng] = attraction.location.coordinates;
-    return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
+    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   };
 
   const getGoogleMapsDirectionsUrl = (attraction: Attraction) => {
     const [lat, lng] = attraction.location.coordinates;
-    return `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lng}`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   };
 
   const handleViewOnMap = (attraction: Attraction) => {
@@ -931,22 +931,35 @@ export default function AttractionsPage() {
                   </Button>
                   <div className="grid grid-cols-2 gap-3">
                     <Button
+                      asChild
                       variant="outline"
-                      onClick={() => handleViewOnMap(attraction)}
                       className="border-2 border-blue-600 bg-white text-blue-600 hover:bg-blue-50 py-3 rounded-2xl font-semibold"
                       data-testid={`view-map-${attraction.id}`}
                     >
-                      <MapPin className="h-4 w-4 mr-2" />
-                      Map
+                      <a
+                        href={getGoogleMapsPlaceUrl(attraction)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setSelectedAttraction(attraction)}
+                      >
+                        <MapPin className="h-4 w-4 mr-2" />
+                        Map
+                      </a>
                     </Button>
                     <Button
+                      asChild
                       variant="outline"
-                      onClick={() => handleGetDirections(attraction)}
                       className="border-2 border-green-600 bg-white text-green-600 hover:bg-green-50 py-3 rounded-2xl font-semibold"
                       data-testid={`get-directions-${attraction.id}`}
                     >
-                      <Navigation className="h-4 w-4 mr-2" />
-                      Directions
+                      <a
+                        href={getGoogleMapsDirectionsUrl(attraction)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Navigation className="h-4 w-4 mr-2" />
+                        Directions
+                      </a>
                     </Button>
                   </div>
                 </div>
@@ -966,12 +979,18 @@ export default function AttractionsPage() {
                       )}
                       {attraction.website && (
                         <Button 
+                          asChild
                           variant="ghost" 
                           className="text-gray-600 hover:text-orange-600 p-3 rounded-2xl"
                           title="Open in Google Maps"
-                          onClick={() => handleViewOnMap(attraction)}
                         >
-                          <Globe className="h-5 w-5" />
+                          <a
+                            href={getGoogleMapsPlaceUrl(attraction)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Globe className="h-5 w-5" />
+                          </a>
                         </Button>
                       )}
                     </div>
@@ -1180,22 +1199,35 @@ export default function AttractionsPage() {
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-4">
                   <Button
-                    onClick={() => {
-                      handleViewOnMap(detailAttraction);
-                      setShowDetailModal(false);
-                    }}
+                    asChild
                     variant="outline"
                     className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                   >
-                    <MapPin className="h-4 w-4" />
-                    <span>View on Map</span>
+                    <a
+                      href={getGoogleMapsPlaceUrl(detailAttraction)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        setSelectedAttraction(detailAttraction);
+                        setShowDetailModal(false);
+                      }}
+                    >
+                      <MapPin className="h-4 w-4" />
+                      <span>View on Map</span>
+                    </a>
                   </Button>
                   <Button
-                    onClick={() => handleGetDirections(detailAttraction)}
+                    asChild
                     className="flex items-center space-x-2 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <Navigation className="h-4 w-4" />
-                    <span>Get Directions</span>
+                    <a
+                      href={getGoogleMapsDirectionsUrl(detailAttraction)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Navigation className="h-4 w-4" />
+                      <span>Get Directions</span>
+                    </a>
                   </Button>
                   {detailAttraction.contact && (
                     <Button
@@ -1209,12 +1241,18 @@ export default function AttractionsPage() {
                   )}
                   {detailAttraction.website && (
                     <Button
-                      onClick={() => handleViewOnMap(detailAttraction)}
+                      asChild
                       variant="outline"
                       className="flex items-center space-x-2 bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                     >
-                      <Globe className="h-4 w-4" />
-                      <span>Open in Google Maps</span>
+                      <a
+                        href={getGoogleMapsPlaceUrl(detailAttraction)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Globe className="h-4 w-4" />
+                        <span>Open in Google Maps</span>
+                      </a>
                     </Button>
                   )}
                 </div>
