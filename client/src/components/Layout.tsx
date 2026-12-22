@@ -6,7 +6,7 @@ import { useElderlyMode } from "@/contexts/ElderlyModeContext";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Link, useLocation } from "wouter";
-import { User, Eye, LogOut, Bell, ArrowLeft } from "lucide-react";
+import { User, Eye, LogOut, Bell, ArrowLeft, Menu, X } from "lucide-react";
 import { useState } from "react";
 
 interface LayoutProps {
@@ -20,6 +20,7 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
   const [location] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -52,7 +53,7 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
               <Link href="/spiritual" className={location === "/spiritual" ? "text-orange-600 font-semibold border-b-2 border-orange-600 pb-1 transition-all whitespace-nowrap" : "text-gray-700 hover:text-orange-600 transition-colors font-medium hover:scale-105 whitespace-nowrap"} data-testid="nav-spiritual">Spiritual</Link>
               <Link href="/attractions" className={location === "/attractions" ? "text-orange-600 font-semibold border-b-2 border-orange-600 pb-1 transition-all whitespace-nowrap" : "text-gray-700 hover:text-orange-600 transition-colors font-medium hover:scale-105 whitespace-nowrap"} data-testid="nav-attractions">Attractions</Link>
               <Link href="/contact" className={location === "/contact" ? "text-orange-600 font-semibold border-b-2 border-orange-600 pb-1 transition-all whitespace-nowrap" : "text-gray-700 hover:text-orange-600 transition-colors font-medium hover:scale-105 whitespace-nowrap"} data-testid="nav-contact">Contact</Link>
-              
+
               {user && (
                 <>
                   <div className="h-4 w-px bg-gray-300 mx-2"></div>
@@ -74,7 +75,7 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
             </div>
 
             {/* Right Side Controls */}
-            <div className="flex items-center space-x-2 flex-shrink-0">
+            <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
               {/* Notification Bell Icon - Only for logged in users */}
               {user && (
                 <div className="relative">
@@ -97,11 +98,11 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
 
               {/* User Controls */}
               {user ? (
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1.5 sm:space-x-2">
                   {/* User Info - Responsive */}
-                  <div className="flex items-center space-x-2 bg-gray-50 px-3 py-2 rounded-full border border-gray-200 hover:bg-gray-100 transition-colors">
-                    <User className="h-4 w-4 text-gray-600" />
-                    <span className="text-sm font-medium text-gray-700 max-w-32 truncate" data-testid="user-name">
+                  <div className="flex items-center space-x-1.5 sm:space-x-2 bg-gray-50 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-gray-200 hover:bg-gray-100 transition-colors">
+                    <User className="h-4 w-4 text-gray-600 flex-shrink-0" />
+                    <span className="text-xs sm:text-sm font-medium text-gray-700 max-w-[72px] sm:max-w-32 truncate" data-testid="user-name">
                       {(userProfile?.name || user.email)?.split('@')[0] || 'User'}
                     </span>
                   </div>
@@ -110,7 +111,7 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
                     variant="ghost"
                     size="sm"
                     onClick={handleLogout}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-2 rounded-full font-medium border border-red-200 hover:border-red-300 transition-all flex items-center"
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 sm:px-3 py-2 rounded-full font-medium border border-red-200 hover:border-red-300 transition-all flex items-center"
                     data-testid="logout-button"
                   >
                     <LogOut className="h-4 w-4" />
@@ -119,14 +120,83 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
                 </div>
               ) : (
                 <Link href="/login">
-                  <Button className="bg-orange-600 text-white hover:bg-orange-700 px-4 md:px-6 py-2 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all text-sm" data-testid="login-button">
+                  <Button className="bg-orange-600 text-white hover:bg-orange-700 px-3 sm:px-4 md:px-6 py-2 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all text-xs sm:text-sm" data-testid="login-button">
                     <span className="hidden md:inline">Login/Register</span>
                     <span className="md:hidden">Login</span>
                   </Button>
                 </Link>
               )}
+
+              {/* Mobile Hamburger Menu Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-orange-50 hover:text-orange-600"
+                aria-label="Toggle navigation menu"
+                data-testid="mobile-menu-toggle"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </Button>
             </div>
           </nav>
+
+          {/* Mobile Navigation Drawer */}
+          {mobileMenuOpen && (
+            <div className="lg:hidden bg-white border-t border-gray-200 shadow-lg px-4 py-3 space-y-1">
+              {[
+                { href: "/", label: "Home" },
+                { href: "/features", label: "Features" },
+                { href: "/map", label: "Map" },
+                { href: "/lost-found", label: "Lost & Found" },
+                { href: "/spiritual", label: "Spiritual" },
+                { href: "/attractions", label: "Attractions" },
+                { href: "/contact", label: "Contact" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block px-3 py-2.5 rounded-xl font-medium transition-colors ${
+                    location === item.href
+                      ? "bg-orange-50 text-orange-600 font-semibold"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-orange-600"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              {user && (
+                <>
+                  <div className="h-px bg-gray-200 my-2" />
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-2.5 rounded-xl font-medium transition-colors ${
+                      location === "/dashboard"
+                        ? "bg-orange-50 text-orange-600 font-semibold"
+                        : "text-gray-700 hover:bg-gray-50 hover:text-orange-600"
+                    }`}
+                  >
+                    Dashboard
+                  </Link>
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`block px-3 py-2.5 rounded-xl font-medium transition-colors ${
+                        location === "/admin"
+                          ? "bg-orange-50 text-orange-600 font-semibold"
+                          : "text-gray-700 hover:bg-gray-50 hover:text-orange-600"
+                      }`}
+                    >
+                      Admin Panel
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </header>
       )}
 
@@ -201,13 +271,13 @@ export function Layout({ children, showNavigation = true }: LayoutProps) {
 
       {/* Notification System - Controlled by header bell */}
       {user && (
-        <NotificationSystem 
-          isOpen={showNotifications} 
+        <NotificationSystem
+          isOpen={showNotifications}
           onOpenChange={setShowNotifications}
           onUnreadCountChange={setUnreadCount}
         />
       )}
-      
+
       {/* ChatBot */}
       <ChatBot />
     </div>

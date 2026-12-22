@@ -1138,9 +1138,59 @@ export default function MapPage() {
                 </div>
               )}
               <Card className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-lg">
+                {/* Map Header Bar (prevents overlap with zoom controls on mobile & desktop) */}
+                <div className="px-3 sm:px-4 py-2.5 bg-white border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className={`px-3 py-1.5 rounded-lg shadow-sm flex items-center space-x-2 ${
+                    userLocation ? 'bg-green-500 text-white' : 'bg-orange-500 text-white'
+                  }`}>
+                    {isGettingLocation ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+                        <span className="text-xs sm:text-sm font-medium">Getting Location...</span>
+                      </>
+                    ) : userLocation ? (
+                      <>
+                        <CheckCircle className="h-4 w-4 flex-shrink-0" />
+                        <span className="text-xs sm:text-sm font-medium">Location Found</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-4 w-4 flex-shrink-0" />
+                        <span className="text-xs sm:text-sm font-medium">Location Needed</span>
+                      </>
+                    )}
+                  </div>
+
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const routeCoords: Record<string, { lat: number; lng: number; name: string }> = {
+                        'male': { lat: 23.1820, lng: 75.7685, name: 'Male Devotees Path' },
+                        'female': { lat: 23.1810, lng: 75.7685, name: 'Female Devotees Path' },
+                        'elderly': { lat: 23.1825, lng: 75.7680, name: 'Senior Citizens Path' },
+                        'family': { lat: 23.1815, lng: 75.7690, name: 'Family Path' },
+                        'custom-railway': { lat: 23.1794, lng: 75.7849, name: 'Ujjain Junction Railway Station' },
+                        'custom-bus': { lat: 23.1765, lng: 75.7880, name: 'Ujjain Bus Terminal' },
+                        'custom-car': { lat: 23.1850, lng: 75.7650, name: 'Designated Parking Zone A' },
+                      };
+                      const route = routeCoords[selectedRoute];
+                      if (route) {
+                        getDirections(route.lat, route.lng, route.name);
+                      } else {
+                        getDirections(23.1815, 75.7682, 'Mahakaleshwar Temple');
+                      }
+                    }}
+                    className="bg-orange-600 hover:bg-orange-700 text-white shadow-sm text-xs sm:text-sm"
+                    data-testid="get-directions-btn"
+                  >
+                    <Navigation className="h-4 w-4 mr-1.5" />
+                    {t.getDirections}
+                  </Button>
+                </div>
+
                 <CardContent className="p-0 relative">
                   <Map
-                    className="h-[560px] rounded-lg"
+                    className="h-[440px] sm:h-[560px] rounded-b-lg"
                     crowdData={crowdData}
                     facilityData={facilityData}
                     ghatData={ghatData}
@@ -1158,63 +1208,12 @@ export default function MapPage() {
                     }}
                   />
 
-                  {/* Location Status Indicator */}
-                  <div className="absolute top-4 left-4 z-10">
-                    <div className={`px-3 py-2 rounded-lg shadow-lg flex items-center space-x-2 ${
-                      userLocation ? 'bg-green-500 text-white' : 'bg-orange-500 text-white'
-                    }`}>
-                      {isGettingLocation ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span className="text-sm font-medium">Getting Location...</span>
-                        </>
-                      ) : userLocation ? (
-                        <>
-                          <CheckCircle className="h-4 w-4" />
-                          <span className="text-sm font-medium">Location Found</span>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="h-4 w-4" />
-                          <span className="text-sm font-medium">Location Needed</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Get Directions Button */}
-                  <div className="absolute top-4 right-4 z-10">
-                    <Button
-                      onClick={() => {
-                        const routeCoords: Record<string, { lat: number; lng: number; name: string }> = {
-                          'male': { lat: 23.1820, lng: 75.7685, name: 'Male Devotees Path' },
-                          'female': { lat: 23.1810, lng: 75.7685, name: 'Female Devotees Path' },
-                          'elderly': { lat: 23.1825, lng: 75.7680, name: 'Senior Citizens Path' },
-                          'family': { lat: 23.1815, lng: 75.7690, name: 'Family Path' },
-                          'custom-railway': { lat: 23.1794, lng: 75.7849, name: 'Ujjain Junction Railway Station' },
-                          'custom-bus': { lat: 23.1765, lng: 75.7880, name: 'Ujjain Bus Terminal' },
-                          'custom-car': { lat: 23.1850, lng: 75.7650, name: 'Designated Parking Zone A' },
-                        };
-                        const route = routeCoords[selectedRoute];
-                        if (route) {
-                          getDirections(route.lat, route.lng, route.name);
-                        } else {
-                          getDirections(23.1815, 75.7682, 'Mahakaleshwar Temple');
-                        }
-                      }}
-                      className="bg-orange-600 hover:bg-orange-700 text-white shadow-lg"
-                      data-testid="get-directions-btn"
-                    >
-                      <Navigation className="h-4 w-4 mr-2" />
-                      {t.getDirections}
-                    </Button>
-                  </div>
-
                   {/* 3D View Toggle */}
                   <div className="absolute bottom-4 right-4 z-10">
                     <Button
+                      size="sm"
                       variant="outline"
-                      className="bg-white text-gray-900 border-gray-300 hover:bg-gray-50 shadow-lg"
+                      className="bg-white text-gray-900 border-gray-300 hover:bg-gray-50 shadow-lg text-xs sm:text-sm"
                       onClick={() => {
                         toast({
                           title: "🌍 Live Map View",
@@ -1223,7 +1222,7 @@ export default function MapPage() {
                       }}
                       data-testid="3d-view-toggle"
                     >
-                      <MapPin className="h-4 w-4 mr-2" />
+                      <MapPin className="h-4 w-4 mr-1.5" />
                       Map Info
                     </Button>
                   </div>
@@ -1318,19 +1317,19 @@ export default function MapPage() {
                   Emergency Contacts
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-6 pb-6">
-                <div className="grid grid-cols-2 gap-4">
+              <CardContent className="px-4 sm:px-6 pb-6">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {emergencyServices.map((service, idx) => (
                     <Button
                       key={idx}
                       variant="outline"
                       size="sm"
-                      className="h-auto flex flex-col items-center p-5 border-orange-200 hover:bg-orange-50 hover:border-orange-300 bg-orange-50 text-gray-900 shadow-sm rounded-2xl"
+                      className="h-auto whitespace-normal text-center flex flex-col items-center p-3 sm:p-5 border-orange-200 hover:bg-orange-50 hover:border-orange-300 bg-orange-50 text-gray-900 shadow-sm rounded-2xl"
                       onClick={() => makeEmergencyCall(service.name, service.number)}
                       data-testid={`emergency-${service.name.toLowerCase().replace(' ', '-')}`}
                     >
-                      <div className="font-semibold text-orange-600 mb-1">{service.name}</div>
-                      <div className="text-2xl font-bold text-gray-900">{service.number}</div>
+                      <div className="font-semibold text-orange-600 mb-1 text-xs sm:text-sm leading-tight">{service.name}</div>
+                      <div className="text-xl sm:text-2xl font-bold text-gray-900">{service.number}</div>
                       <div className="text-xs text-orange-600 mt-1">Tap to call</div>
                     </Button>
                   ))}
@@ -1342,18 +1341,18 @@ export default function MapPage() {
             <Card className="bg-white border border-gray-100 shadow-lg rounded-3xl overflow-hidden">
               <CardHeader className="pb-4">
                 <CardTitle className="text-2xl font-bold flex items-center text-gray-900">
-                  <Heart className="h-6 w-6 mr-3 text-blue-600" />
+                  <Heart className="h-6 w-6 mr-3 text-blue-600 flex-shrink-0" />
                   Safety Points
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-6 pb-6">
+              <CardContent className="px-4 sm:px-6 pb-6">
                 <div className="space-y-3">
                   {safetyPoints.map((point, idx) => (
-                    <div key={idx} className="flex items-start justify-between p-4 border border-gray-200 rounded-2xl hover:bg-gray-50 transition-colors">
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">{point.name}</div>
+                    <div key={idx} className="flex items-start justify-between gap-3 p-3 sm:p-4 border border-gray-200 rounded-2xl hover:bg-gray-50 transition-colors">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-gray-900 text-sm sm:text-base">{point.name}</div>
                         {point.contact && (
-                          <div className="text-sm text-blue-600 mt-1">{point.contact}</div>
+                          <div className="text-xs sm:text-sm text-blue-600 mt-1">{point.contact}</div>
                         )}
                         {point.services && (
                           <div className="text-xs text-gray-600 mt-1">
@@ -1363,7 +1362,7 @@ export default function MapPage() {
                       </div>
                       <Button
                         size="sm"
-                        className="bg-orange-600 hover:bg-orange-700 text-white rounded-lg"
+                        className="bg-orange-600 hover:bg-orange-700 text-white rounded-lg flex-shrink-0"
                         onClick={() => getDirections(point.coords[0], point.coords[1], point.name)}
                         data-testid={`safety-navigate-${idx}`}
                       >
@@ -1572,17 +1571,17 @@ export default function MapPage() {
                 </CardTitle>
                 <p className="text-sm text-gray-600 mt-2">24/7 immediate assistance available</p>
               </CardHeader>
-              <CardContent className="px-6 pb-6">
-                <div className="grid grid-cols-2 gap-2">
+              <CardContent className="px-4 sm:px-6 pb-6">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-blue-200 hover:bg-blue-50 hover:border-blue-300 rounded-xl"
+                    className="h-auto whitespace-normal text-center flex flex-col items-center p-3 bg-white text-gray-900 border-blue-200 hover:bg-blue-50 hover:border-blue-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Police", "100")}
                     data-testid="emergency-police"
                     disabled={isCallingEmergency === "Police"}
                   >
-                    <div className="font-semibold text-blue-600 mb-1 text-sm">Police</div>
-                    <div className="text-xl font-bold text-gray-900">100</div>
+                    <div className="font-semibold text-blue-600 mb-1 text-xs sm:text-sm leading-tight">Police</div>
+                    <div className="text-lg sm:text-xl font-bold text-gray-900">100</div>
                     <div className="text-xs text-gray-500 mt-1">
                       {isCallingEmergency === "Police" ? "Calling..." : "Tap to call"}
                     </div>
@@ -1590,13 +1589,13 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-green-200 hover:bg-green-50 hover:border-green-300 rounded-xl"
+                    className="h-auto whitespace-normal text-center flex flex-col items-center p-3 bg-white text-gray-900 border-green-200 hover:bg-green-50 hover:border-green-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Medical", "108")}
                     data-testid="emergency-medical"
                     disabled={isCallingEmergency === "Medical"}
                   >
-                    <div className="font-semibold text-green-600 mb-1 text-sm">Medical Emergency</div>
-                    <div className="text-xl font-bold text-gray-900">108</div>
+                    <div className="font-semibold text-green-600 mb-1 text-xs sm:text-sm leading-tight">Medical Emergency</div>
+                    <div className="text-lg sm:text-xl font-bold text-gray-900">108</div>
                     <div className="text-xs text-gray-500 mt-1">
                       {isCallingEmergency === "Medical" ? "Calling..." : "Tap to call"}
                     </div>
@@ -1604,13 +1603,13 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-orange-200 hover:bg-orange-50 hover:border-orange-300 rounded-xl"
+                    className="h-auto whitespace-normal text-center flex flex-col items-center p-3 bg-white text-gray-900 border-orange-200 hover:bg-orange-50 hover:border-orange-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Fire Service", "101")}
                     data-testid="emergency-fire"
                     disabled={isCallingEmergency === "Fire Service"}
                   >
-                    <div className="font-semibold text-orange-600 mb-1 text-sm">Fire Service</div>
-                    <div className="text-xl font-bold text-gray-900">101</div>
+                    <div className="font-semibold text-orange-600 mb-1 text-xs sm:text-sm leading-tight">Fire Service</div>
+                    <div className="text-lg sm:text-xl font-bold text-gray-900">101</div>
                     <div className="text-xs text-gray-500 mt-1">
                       {isCallingEmergency === "Fire Service" ? "Calling..." : "Tap to call"}
                     </div>
@@ -1618,13 +1617,13 @@ export default function MapPage() {
 
                   <Button 
                     variant="outline" 
-                    className="h-auto flex flex-col items-center p-3 bg-white text-gray-900 border-purple-200 hover:bg-purple-50 hover:border-purple-300 rounded-xl"
+                    className="h-auto whitespace-normal text-center flex flex-col items-center p-3 bg-white text-gray-900 border-purple-200 hover:bg-purple-50 hover:border-purple-300 rounded-xl"
                     onClick={() => makeEmergencyCall("Tourist Helpline", "1363")}
                     data-testid="emergency-tourist"
                     disabled={isCallingEmergency === "Tourist Helpline"}
                   >
-                    <div className="font-semibold text-purple-600 mb-1 text-sm">Tourist Helpline</div>
-                    <div className="text-xl font-bold text-gray-900">1363</div>
+                    <div className="font-semibold text-purple-600 mb-1 text-xs sm:text-sm leading-tight">Tourist Helpline</div>
+                    <div className="text-lg sm:text-xl font-bold text-gray-900">1363</div>
                     <div className="text-xs text-gray-500 mt-1">
                       {isCallingEmergency === "Tourist Helpline" ? "Calling..." : "Tap to call"}
                     </div>

@@ -933,10 +933,10 @@ export default function SpiritualPage() {
                     </div>
 
                     <div className="pt-6 space-y-3">
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                         <Button 
                           variant="outline"
-                          className={`py-3 rounded-2xl font-semibold transition-all ${
+                          className={`h-auto whitespace-normal py-3 px-3 rounded-2xl font-semibold text-sm sm:text-base transition-all ${
                             reminderEvents.has(event.id) 
                               ? "bg-orange-600 text-white hover:bg-orange-700 border-orange-600 shadow-lg" 
                               : "bg-white border-2 border-orange-600 text-orange-600 hover:bg-orange-50"
@@ -944,23 +944,23 @@ export default function SpiritualPage() {
                           data-testid={`set-reminder-${event.id}`}
                           onClick={() => setEventReminder(event)}
                         >
-                          <Bell className={`h-5 w-5 mr-2 ${reminderEvents.has(event.id) ? 'animate-pulse' : ''}`} />
+                          <Bell className={`h-4 w-4 sm:h-5 sm:w-5 mr-1.5 sm:mr-2 flex-shrink-0 ${reminderEvents.has(event.id) ? 'animate-pulse' : ''}`} />
                           {reminderEvents.has(event.id) ? 'Reminder Set' : 'Set Reminder'}
                         </Button>
                         <Button 
                           variant="outline" 
-                          className="bg-white border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 rounded-2xl font-semibold"
+                          className="h-auto whitespace-normal bg-white border-2 border-blue-600 text-blue-600 hover:bg-blue-50 py-3 px-3 rounded-2xl font-semibold text-sm sm:text-base"
                           onClick={() => {
                             const coords = event.location.includes('Mahakaleshwar') ? '23.1828,75.7681' : '23.1765,75.7661';
                             window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords}`, '_blank', 'noopener,noreferrer');
                           }}
                         >
-                          <MapPin className="h-5 w-5 mr-2" />
+                          <MapPin className="h-4 w-4 sm:h-5 sm:w-5 mr-1.5 sm:mr-2 flex-shrink-0" />
                           Directions
                         </Button>
                       </div>
                       <Button 
-                        className="w-full bg-green-600 hover:bg-green-700 text-white py-4 text-lg font-semibold rounded-2xl shadow-lg"
+                        className="w-full h-auto whitespace-normal text-center bg-green-600 hover:bg-green-700 text-white py-3 sm:py-4 px-4 text-sm sm:text-lg font-semibold rounded-2xl shadow-lg"
                         onClick={() => {
                           toast({
                             title: "🎉 Event Joined!",
@@ -968,12 +968,12 @@ export default function SpiritualPage() {
                           });
                         }}
                       >
-                        <Users className="h-5 w-5 mr-3" />
+                        <Users className="h-4 w-4 sm:h-5 sm:w-5 mr-2 sm:mr-3 flex-shrink-0" />
                         Join Event ({(event.attendees || 0).toLocaleString()}+ attending)
                       </Button>
                       <Button 
                         variant="outline" 
-                        className="w-full bg-white text-gray-800 border-gray-200 hover:bg-gray-50 rounded-2xl font-semibold" 
+                        className="w-full h-auto whitespace-normal text-center bg-white text-gray-800 border-gray-200 hover:bg-gray-50 py-3 px-4 rounded-2xl font-semibold text-sm sm:text-base" 
                         data-testid={`learn-more-${event.id}`}
                         onClick={() => setSelectedEvent(event)}
                       >

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Layout } from "@/components/Layout";
+import { useToast } from "@/hooks/use-toast";
 import { 
   User, 
   Phone, 
@@ -26,6 +27,7 @@ interface QRUserProfile {
 
 export default function QRViewPage() {
   const [match, params] = useRoute("/qr/:qrId");
+  const { toast } = useToast();
   const [userProfile, setUserProfile] = useState<QRUserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,10 +76,22 @@ export default function QRViewPage() {
           text: `Contact: ${userProfile.phone} | Emergency: ${userProfile.emergencyContact}`,
           url: window.location.href
         });
-      } catch (error) {
-        // Fallback to copy URL
-        navigator.clipboard.writeText(window.location.href);
+        return;
+      } catch {
+        // Fall through to clipboard copy
       }
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({
+        title: "Link Copied",
+        description: "Pilgrim profile link copied to clipboard.",
+      });
+    } catch {
+      toast({
+        title: "Share Profile",
+        description: window.location.href,
+      });
     }
   };
 
@@ -127,27 +141,27 @@ export default function QRViewPage() {
           
           {/* Header Card */}
           <Card className="mb-6 border-0 shadow-2xl bg-white/90 backdrop-blur-sm rounded-3xl overflow-hidden">
-            <div className="bg-gradient-to-r from-orange-600 to-yellow-600 p-8 text-white text-center">
-              <QrCode className="h-16 w-16 mx-auto mb-4" />
-              <h1 className="text-2xl font-bold mb-2">Kumbh Rakshak Pilgrim Profile</h1>
-              <p className="opacity-90">Verified Digital Identity</p>
+            <div className="bg-gradient-to-r from-orange-600 to-yellow-600 p-6 sm:p-8 text-white text-center">
+              <QrCode className="h-14 w-14 sm:h-16 sm:w-16 mx-auto mb-3 sm:mb-4" />
+              <h1 className="text-xl sm:text-2xl font-bold mb-1 sm:mb-2">Kumbh Rakshak Pilgrim Profile</h1>
+              <p className="text-sm sm:text-base opacity-90">Verified Digital Identity</p>
             </div>
-            <CardContent className="p-8">
+            <CardContent className="p-5 sm:p-8">
               <div className="text-center mb-6">
-                <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <User className="h-10 w-10 text-orange-600" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                  <User className="h-8 w-8 sm:h-10 sm:w-10 text-orange-600" />
                 </div>
-                <h2 className="text-3xl font-bold text-gray-800 mb-2" data-testid="pilgrim-name">{userProfile.name}</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2 break-words" data-testid="pilgrim-name">{userProfile.name}</h2>
                 <Badge variant="secondary" className="bg-green-100 text-green-700 font-semibold">
                   Verified Pilgrim
                 </Badge>
               </div>
               
               {/* Action Buttons */}
-              <div className="flex gap-3 justify-center mb-6">
+              <div className="flex flex-wrap gap-2.5 sm:gap-3 justify-center mb-2 sm:mb-6">
                 <Button
                   onClick={() => handleEmergencyCall(userProfile.emergencyContact)}
-                  className="bg-red-600 hover:bg-red-700 text-white flex items-center gap-2"
+                  className="bg-red-600 hover:bg-red-700 text-white flex items-center gap-2 text-sm px-4"
                   data-testid="emergency-call-button"
                 >
                   <Shield className="h-4 w-4" />
@@ -156,7 +170,7 @@ export default function QRViewPage() {
                 <Button
                   onClick={() => handleEmergencyCall(userProfile.phone)}
                   variant="outline"
-                  className="border-blue-300 text-blue-600 hover:bg-blue-50 flex items-center gap-2"
+                  className="border-blue-300 text-blue-600 hover:bg-blue-50 flex items-center gap-2 text-sm px-4"
                   data-testid="contact-call-button"
                 >
                   <Phone className="h-4 w-4" />
@@ -165,10 +179,12 @@ export default function QRViewPage() {
                 <Button
                   onClick={handleShare}
                   variant="outline"
-                  className="border-orange-300 text-orange-600 hover:bg-orange-50"
+                  className="border-orange-300 text-orange-600 hover:bg-orange-50 flex items-center gap-2 text-sm px-3.5"
+                  aria-label="Share Profile"
                   data-testid="share-profile-button"
                 >
                   <Share2 className="h-4 w-4" />
+                  <span className="sm:hidden">Share</span>
                 </Button>
               </div>
             </CardContent>
@@ -176,33 +192,33 @@ export default function QRViewPage() {
 
           {/* Contact Information */}
           <Card className="mb-6 border-0 shadow-xl rounded-3xl bg-white/90 backdrop-blur-sm">
-            <CardHeader className="border-b border-gray-100 pb-4">
-              <h3 className="text-xl font-bold text-gray-800 flex items-center gap-3">
-                <Phone className="h-5 w-5 text-blue-600" />
+            <CardHeader className="border-b border-gray-100 pb-4 px-5 sm:px-6">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-3">
+                <Phone className="h-5 w-5 text-blue-600 flex-shrink-0" />
                 Contact Information
               </h3>
             </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-center justify-between" data-testid="phone-info">
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Phone</span>
+            <CardContent className="p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2" data-testid="phone-info">
+                <div className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                  <span className="font-medium text-sm sm:text-base">Phone</span>
                 </div>
-                <span className="text-blue-600 font-semibold">{userProfile.phone}</span>
+                <span className="text-blue-600 font-semibold text-sm sm:text-base break-all">{userProfile.phone}</span>
               </div>
-              <div className="flex items-center justify-between" data-testid="email-info">
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-gray-500" />
-                  <span className="font-medium">Email</span>
+              <div className="flex flex-wrap items-center justify-between gap-2" data-testid="email-info">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                  <span className="font-medium text-sm sm:text-base">Email</span>
                 </div>
-                <span className="text-gray-700">{userProfile.email}</span>
+                <span className="text-gray-700 text-sm sm:text-base break-all">{userProfile.email}</span>
               </div>
-              <div className="flex items-center justify-between" data-testid="emergency-info">
-                <div className="flex items-center gap-3">
-                  <Shield className="h-4 w-4 text-red-500" />
-                  <span className="font-medium text-red-700">Emergency Contact</span>
+              <div className="flex flex-wrap items-center justify-between gap-2" data-testid="emergency-info">
+                <div className="flex items-center gap-2.5">
+                  <Shield className="h-4 w-4 text-red-500 flex-shrink-0" />
+                  <span className="font-medium text-red-700 text-sm sm:text-base">Emergency Contact</span>
                 </div>
-                <span className="text-red-600 font-semibold">{userProfile.emergencyContact}</span>
+                <span className="text-red-600 font-semibold text-sm sm:text-base break-all">{userProfile.emergencyContact}</span>
               </div>
             </CardContent>
           </Card>

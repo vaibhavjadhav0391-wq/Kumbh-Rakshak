@@ -121,6 +121,19 @@ export default function AdminDashboard() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterType, setFilterType] = useState("all");
 
+  // Edit User modal states
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [savingUserEdit, setSavingUserEdit] = useState(false);
+  const [editUserForm, setEditUserForm] = useState({
+    name: "",
+    phone: "",
+    emergencyContact: "",
+    currentLocation: "",
+    role: "user" as "user" | "admin",
+    isVerified: false,
+    isBlocked: false,
+  });
+
   useEffect(() => {
     loadAllData();
     setupRealtimeListeners();
@@ -219,6 +232,59 @@ export default function AdminDashboard() {
       unsubscribeLostFound();
       unsubscribeWs();
     };
+  };
+
+  const handleOpenEditUser = (user: User) => {
+    setEditingUser(user);
+    setEditUserForm({
+      name: user.name || "",
+      phone: user.phone || "",
+      emergencyContact: user.emergencyContact || "",
+      currentLocation: user.currentLocation || "",
+      role: user.role === "admin" ? "admin" : "user",
+      isVerified: Boolean(user.isVerified),
+      isBlocked: Boolean(user.isBlocked),
+    });
+  };
+
+  const handleSaveUserEdit = async () => {
+    if (!editingUser) return;
+    if (editUserForm.name.trim().length < 2) {
+      toast({
+        title: "Invalid Name",
+        description: "Name must be at least 2 characters.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSavingUserEdit(true);
+    try {
+      await api.updateUser(editingUser.id, {
+        name: editUserForm.name.trim(),
+        phone: editUserForm.phone.trim() || null,
+        emergencyContact: editUserForm.emergencyContact.trim() || null,
+        currentLocation: editUserForm.currentLocation.trim() || null,
+        role: editUserForm.role,
+        isVerified: editUserForm.isVerified,
+        isBlocked: editUserForm.isBlocked,
+      });
+      await loadAllData();
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setEditingUser(null);
+      toast({
+        title: "User Updated",
+        description: `${editUserForm.name.trim()}'s profile has been saved.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Update Failed",
+        description: error?.message || "Failed to update user details.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingUserEdit(false);
+    }
   };
 
   const handleUserAction = async (userId: string, action: "verify" | "block" | "unblock") => {
@@ -797,18 +863,18 @@ export default function AdminDashboard() {
 
   const renderUserManagement = () => (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
         <h2 className="text-2xl font-bold">User Management</h2>
-        <div className="flex space-x-2">
+        <div className="flex flex-wrap gap-2">
           <Input 
             placeholder="Search users..."
-            className="w-64"
+            className="w-full sm:w-64"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             data-testid="search-users-input"
           />
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-full sm:w-40">
               <SelectValue placeholder="Filter status" />
             </SelectTrigger>
             <SelectContent>
@@ -830,7 +896,7 @@ export default function AdminDashboard() {
       </div>
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -908,6 +974,8 @@ export default function AdminDashboard() {
                       <Button
                         size="sm"
                         variant="outline"
+                        title="Edit User"
+                        onClick={() => handleOpenEditUser(user)}
                         data-testid={`edit-user-${user.id}`}
                       >
                         <Edit className="h-4 w-4" />
@@ -920,6 +988,121 @@ export default function AdminDashboard() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Edit User Modal */}
+      <Dialog open={Boolean(editingUser)} onOpenChange={(open) => !open && setEditingUser(null)}>
+        <DialogContent className="max-w-md w-[95vw] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit User Details</DialogTitle>
+          </DialogHeader>
+          {editingUser && (
+            <div className="space-y-4 pt-2">
+              <div>
+                <Label htmlFor="edit-user-name">Full Name</Label>
+                <Input
+                  id="edit-user-name"
+                  value={editUserForm.name}
+                  onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
+                  placeholder="Enter full name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-user-email">Email</Label>
+                <Input
+                  id="edit-user-email"
+                  value={editingUser.email}
+                  disabled
+                  className="bg-muted opacity-70"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="edit-user-phone">Phone</Label>
+                  <Input
+                    id="edit-user-phone"
+                    value={editUserForm.phone}
+                    onChange={(e) => setEditUserForm({ ...editUserForm, phone: e.target.value })}
+                    placeholder="+91..."
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-user-emergency">Emergency Contact</Label>
+                  <Input
+                    id="edit-user-emergency"
+                    value={editUserForm.emergencyContact}
+                    onChange={(e) => setEditUserForm({ ...editUserForm, emergencyContact: e.target.value })}
+                    placeholder="+91..."
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="edit-user-location">Current Location</Label>
+                <Input
+                  id="edit-user-location"
+                  value={editUserForm.currentLocation}
+                  onChange={(e) => setEditUserForm({ ...editUserForm, currentLocation: e.target.value })}
+                  placeholder="Optional location"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label>Role</Label>
+                  <Select
+                    value={editUserForm.role}
+                    onValueChange={(value: "user" | "admin") => setEditUserForm({ ...editUserForm, role: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">User</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Verification</Label>
+                  <Select
+                    value={editUserForm.isVerified ? "verified" : "pending"}
+                    onValueChange={(value) => setEditUserForm({ ...editUserForm, isVerified: value === "verified" })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="verified">Verified</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Access</Label>
+                  <Select
+                    value={editUserForm.isBlocked ? "blocked" : "active"}
+                    onValueChange={(value) => setEditUserForm({ ...editUserForm, isBlocked: value === "blocked" })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="blocked">Blocked</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setEditingUser(null)} disabled={savingUserEdit}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSaveUserEdit} disabled={savingUserEdit}>
+                  {savingUserEdit ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 
